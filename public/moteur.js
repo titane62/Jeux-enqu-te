@@ -16,7 +16,7 @@ function distance(a, b) {
   const i = PLAN.indexOf(a), j = PLAN.indexOf(b);
   return Math.abs((i % 3) - (j % 3)) + Math.abs(Math.floor(i / 3) - Math.floor(j / 3));
 }
-const reachable = (from, steps) => CARDS.where.filter((r) => r !== from && distance(from, r) <= steps);
+const reachable = (from, steps, closed) => CARDS.where.filter((r) => r !== from && r !== closed && distance(from, r) <= steps);
 
 const rnd = (n) => Math.floor(Math.random() * n);
 const pick = (list) => list[rnd(list.length)];
@@ -65,6 +65,18 @@ function record(game, asker, guess, passed, shower, card) {
     p.facts.push({ passed, shower, cards, card: i === asker || i === shower ? card : null });
     if (i === asker && card) p.seen[card] = shower;
   });
+}
+
+// Un indice connu de tous dès le départ (scénarios) : la carte d'un joueur est posée face visible.
+function reveal(game, kind, count, keepFrom) {
+  const shown = [];
+  for (const c of shuffle(CARDS[kind])) {
+    const owner = game.players.findIndex((p) => p.hand.includes(c));
+    if (owner < 0 || owner === keepFrom || shown.length >= count) continue;
+    game.players.forEach((p, i) => { if (i !== owner) p.seen[c] = owner; });
+    shown.push({ card: c, owner });
+  }
+  return shown;
 }
 
 /* ---------- Déduction ---------- */
@@ -124,14 +136,17 @@ const botView = (game, me) => deduce(game, me, game.level !== "facile");
 
 function botAccusation(game, me) {
   const { candidates } = botView(game, me);
-  if (KINDS.some((k) => candidates[k].length > 1)) return null;
+  const left = KINDS.reduce((n, k) => n * candidates[k].length, 1);
+  // Un impulsif tente parfois sa chance quand il hésite entre deux solutions.
+  if (left === 2 && game.players[me].trait === "impulsif" && Math.random() < 0.3) return Object.fromEntries(KINDS.map((k) => [k, pick(candidates[k])]));
+  if (left > 1) return null;
   return Object.fromEntries(KINDS.map((k) => [k, candidates[k][0]]));
 }
 
-function botRoom(game, me, steps) {
+function botRoom(game, me, steps, closed) {
   const { candidates } = botView(game, me);
   const from = game.players[me].room;
-  const options = reachable(from, steps);
+  const options = reachable(from, steps, closed);
   const wanted = candidates.where.length > 1 ? candidates.where : [...game.players[me].hand.filter((c) => kindOf(c) === "where"), ...candidates.where];
   const good = options.filter((r) => wanted.includes(r));
   if (good.length) return pick(good);
@@ -145,16 +160,19 @@ function botRoom(game, me, steps) {
 function botGuess(game, me) {
   const { candidates } = botView(game, me);
   const hand = game.players[me].hand;
+  const bluff = game.players[me].trait === "bluffeur" && Math.random() < 0.35;
   const choose = (k) => {
-    if (candidates[k].length > 1) return pick(candidates[k]);
     const own = hand.filter((c) => kindOf(c) === k);
+    if (bluff && k === "who" && own.length) return pick(own); // il glisse une de ses cartes pour brouiller les pistes
+    if (candidates[k].length > 1) return pick(candidates[k]);
     return own.length ? pick(own) : candidates[k][0];
   };
   return { who: choose("who"), what: choose("what"), where: game.players[me].room };
 }
 
-// Montrer de préférence une carte que ce joueur a déjà vue.
-function botShow(game, asker, match) {
+// Montrer de préférence une carte que ce joueur a déjà vue. Un bavard ne fait pas attention.
+function botShow(game, asker, match, trait) {
+  if (trait === "bavard") return pick(match);
   const known = match.filter((c) => c in game.players[asker].seen);
   return pick(known.length ? known : match);
 }

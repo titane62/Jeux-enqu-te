@@ -81,12 +81,21 @@ header button { padding: 0.3rem 0.8rem; min-height: 46px; }
 .room img { position: absolute; inset: 0; height: 100%; object-fit: cover; }
 .room::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 14px 2px #000c, inset 0 0 0 1px #000a; }
 .room .plate { position: absolute; z-index: 1; left: 50%; bottom: 3px; transform: translateX(-50%); width: max-content; max-width: 98%; padding-inline: 9px; }
-.choosing .room { filter: brightness(0.38) saturate(0.6); }
+.choosing .room { filter: brightness(0.45) saturate(0.35); }
+.choosing .room.open .glow { opacity: 0.9; }
 .choosing .room.open { filter: none; border-color: #ffe9a8; box-shadow: 0 0 0 3px #20b89a, 0 0 18px 5px #ffd36a; z-index: 1; }
 /* Portes de bois ferrées de laiton, posées sur les cloisons */
 .door { position: absolute; z-index: 1; border-radius: 3px; background: linear-gradient(#0000 14%, #e2bd70 14% 22%, #0000 22% 78%, #e2bd70 78% 86%, #0000 86%), linear-gradient(90deg, #4b2510, #8f5426 45%, #57290f); border: 2px solid #c39745; box-shadow: 0 2px 5px #000c; }
 .door.flat { background: linear-gradient(90deg, #0000 14%, #e2bd70 14% 22%, #0000 22% 78%, #e2bd70 78% 86%, #0000 86%), linear-gradient(#4b2510, #8f5426 45%, #57290f); }
 .pawn { position: absolute; width: 6.6%; z-index: 3; transition: left 0.7s ease-in-out, top 0.7s ease-in-out; pointer-events: none; filter: drop-shadow(0 4px 3px #000d); }
+
+.clock { display: flex; align-items: center; gap: 10px; font-size: 0.95rem; }
+.clock svg { width: 40px; flex: none; }
+.clock .hand { transform-origin: 20px 20px; stroke-linecap: round; transition: transform 1s; }
+.clock span { flex: 1; }
+.clock b { color: var(--pale); }
+.clock i { display: block; height: 7px; margin-top: 3px; border-radius: 4px; background: #17030a; box-shadow: 0 0 0 1px #7d5a22; overflow: hidden; }
+.clock u { display: block; height: 100%; background: linear-gradient(90deg, #e2bd70, #c22a3f); transition: width 1s; }
 
 /* ---------- Encart du tour ---------- */
 
@@ -117,10 +126,38 @@ header button { padding: 0.3rem 0.8rem; min-height: 46px; }
 .card small { display: block; font-size: 0.8rem; font-weight: 800; line-height: 1.2; padding: 3px 2px 1px; color: #3b210c; }
 /* Carte hors de cause : vernis sépia et cachet d'encre */
 .card.known .art img { filter: sepia(0.85) brightness(0.72) contrast(0.85); }
-.card.known::after, .card.stamped::after { content: attr(data-stamp); position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%) rotate(-14deg); padding: 2px 6px; border: 3px double #a3122a; border-radius: 5px; background: #fbeecbe6; color: #a3122a; font: 700 0.88rem/1.25 var(--title); text-transform: uppercase; }
+.card.known::after, .card.stamped::after, .card.mark::after { content: attr(data-stamp); width: max-content; max-width: 104%; position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%) rotate(-14deg); padding: 2px 6px; border: 3px double #a3122a; border-radius: 5px; background: #fbeecbe6; color: #a3122a; font: 700 0.88rem/1.25 var(--title); text-transform: uppercase; }
 .solo .stamped::after { font-size: 1.5rem; border-width: 5px; padding: 4px 12px; top: 48%; }
-.card.flag { box-shadow: 0 0 0 3px #b3162c, 0 5px 10px #0008; }
-.card.flag::after { content: "?"; position: absolute; top: -5px; right: -5px; width: 32px; height: 32px; font: 700 1.2rem/28px var(--title); border-radius: 50%; border: 2px solid var(--pale); background: #b3162c; color: #fff; }
+/* Couleurs des encres : rouge innocenté, ocre alibi, bleu suspect */
+.card.alibi::after { color: #7a4a00; border-color: #a06a10; }
+.card.mine::after { color: #14594c; border-color: #1c7a68; }
+.card.suspect::after { color: #12386b; border-color: #1f5f94; }
+.card.suspect { box-shadow: 0 0 0 3px #1f5f94, 0 5px 10px #0008; }
+.card.mark.clear .art img, .card.mark.alibi .art img { filter: sepia(0.7) brightness(0.8); }
+.pads { display: grid; grid-template-columns: repeat(3, 1fr) 1.1fr; gap: 6px; align-items: stretch; }
+.stick .pad { padding: 4px 2px; font-size: 0.82rem; line-height: 1.15; touch-action: none; min-height: 58px; }
+.stick .pads .go, .pads.stick .go { font-size: 1.05rem; padding: 4px; }
+.pad.clear, .ghost.clear { --fill: radial-gradient(circle at 50% 20%, #d14b5f, #7d1022); }
+.pad.alibi, .ghost.alibi { --fill: radial-gradient(circle at 50% 20%, #c98f2c, #6f4506); }
+.pad.suspect, .ghost.suspect { --fill: radial-gradient(circle at 50% 20%, #3f83bf, #123a63); }
+.pad[aria-pressed="true"]::before { background: #fff; }
+.pad[aria-pressed="true"] { filter: drop-shadow(0 0 6px #6d1022); }
+.ghost { position: fixed; z-index: 9; transform: translate(-50%, calc(-50% - 30px)) rotate(-10deg); pointer-events: none; padding: 6px 12px; border-radius: 6px; border: 3px double #fff; background: var(--fill); color: #fff; }
+.pages { margin-top: 0; }
+.report { font: 600 1rem/1.55 "Courier Prime", "Courier New", monospace; display: grid; gap: 8px; }
+.report h2 { text-align: center; border-block: 3px double #6d1022; padding: 6px 0; }
+.cases { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.cases button { font: 700 1.02rem/1.15 var(--title); padding: 8px 8px 10px; }
+.cases small { display: block; margin-top: 4px; font: 600 0.8rem/1.2 "Nunito Sans", system-ui, sans-serif; }
+.cases [aria-pressed="true"] { color: var(--ink); text-shadow: none; --fill: linear-gradient(#f8e8bd, #d3ae64); }
+.two-btn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cards.two { grid-template-columns: repeat(auto-fit, minmax(0, 130px)); justify-content: center; }
+.skip { margin-top: auto; text-align: center; font-size: 0.9rem; color: #d9b8a0; }
+.inquiry > img { filter: brightness(0.6); }
+.pair { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8%; }
+.pair .card { width: 36%; }
+/* Brouillard sur les pièces hors de portée, lampions sur les autres */
+.choosing .room:not(.open)::before { content: ""; position: absolute; z-index: 1; inset: 0 -40%; background: radial-gradient(ellipse at 25% 40%, #cfd8ea88, transparent 45%), radial-gradient(ellipse at 70% 70%, #cfd8ea77, transparent 50%); }
 .card[aria-pressed="true"] { box-shadow: 0 0 0 4px #14806b, 0 0 16px 6px #ffcf62; transform: translateY(-3px); }
 .solo { width: 62%; margin: 0 auto; }
 .solo .plate { font-size: 1.3rem; }
@@ -202,7 +239,7 @@ dialog.climax::backdrop { background: #050001f2; }
 .climax .stack { gap: 0; padding: 0; }
 .climax p { font: 700 1.4rem/1.2 var(--title); padding: 8px 0 2px; text-shadow: 0 2px 6px #000; }
 .velvet { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; padding: 26px 18px 40px; margin-top: 6px; background: radial-gradient(ellipse at 50% 20%, #ffe0a055, transparent 60%), radial-gradient(ellipse at 50% 0, #a61b34, #5a0c1c 75%); border-radius: 50% 50% 0 0 / 34px 34px 0 0; box-shadow: inset 0 3px 0 #d95c6d66; perspective: 700px; }
-.velvet .verdict { position: absolute; z-index: 5; left: 50%; top: 44%; transform: translate(-50%, -50%) rotate(-10deg); padding: 4px 20px 8px; font: 700 2.5rem/1.1 var(--title); border: 6px double; border-radius: 10px; white-space: nowrap; }
+.velvet .verdict { position: absolute; z-index: 5; left: 50%; top: 80%; transform: translate(-50%, -50%) rotate(-10deg); padding: 4px 20px 8px; font: 700 2.5rem/1.1 var(--title); border: 6px double; border-radius: 10px; white-space: nowrap; }
 .wrong .verdict { color: #b3122c; background: #fbeecbf0; }
 .gold .verdict { color: #4a2703; background: linear-gradient(#ffeebb, #d9a83f); box-shadow: 0 0 40px #ffcf62; }
 .gold .velvet .card { box-shadow: 0 0 0 2px #fff0b8, 0 0 26px 10px #ffcf62; }
@@ -217,6 +254,12 @@ dialog.climax::backdrop { background: #050001f2; }
   .flip { animation: turn 0.9s 0.25s cubic-bezier(.3, .7, .3, 1) backwards; }
   .flip:nth-child(2) { animation-delay: 0.45s; } .flip:nth-child(3) { animation-delay: 0.65s; } .flip:nth-child(4) { animation-delay: 0.85s; } .flip:nth-child(5) { animation-delay: 1.05s; }
   .velvet .flip { animation-delay: 0.7s; } .velvet .flip:nth-child(2) { animation-delay: 1.8s; } .velvet .flip:nth-child(3) { animation-delay: 2.9s; }
+  .choosing .room:not(.open)::before { animation: drift 7s ease-in-out infinite alternate; }
+  .card.mark::after { animation: stamp 0.25s cubic-bezier(.5, 0, .9, .5); }
+  .pair .card { animation: focus 0.5s 0.1s ease-out backwards; }
+  .pair .card + .card { animation-delay: 0.45s; }
+  .flip .what img, .flip .who img, .solo img { animation: breathe 5s ease-in-out infinite alternate; }
+  .flip .art::before { animation: gleam 5s 2s ease-in-out infinite; }
   .stamped::after { animation: stamp 0.35s 1.5s cubic-bezier(.5, 0, .9, .5) backwards; }
   .verdict { animation: stamp 0.35s cubic-bezier(.5, 0, .9, .5); }
   .spark { animation: burst 1.5s ease-out forwards; }
@@ -233,6 +276,9 @@ dialog.climax::backdrop { background: #050001f2; }
   .trail path { animation: march 0.5s linear infinite; }
 }
 @media (prefers-reduced-motion: reduce) { .pawn { transition: none; } .card .back { display: none; } }
+@keyframes focus { from { opacity: 0; transform: scale(1.7); } }
+@keyframes breathe { to { transform: scale(1.05); } }
+@keyframes gleam { 0%, 70% { transform: translateX(-120%) skewX(-18deg); } 100% { transform: translateX(220%) skewX(-18deg); } }
 @keyframes up { from { opacity: 0; transform: translateY(18px); } }
 @keyframes slide { from { transform: translateY(100%); } }
 @keyframes turn { from { transform: perspective(700px) translateY(-10px) rotateY(180deg) scale(1.05); } to { transform: perspective(700px) rotateY(0); } }
@@ -246,3 +292,28 @@ dialog.climax::backdrop { background: #050001f2; }
 @keyframes storm { 0%, 91%, 100% { opacity: 0; } 92% { opacity: var(--peak, 0.45); } 94.5% { opacity: 0.06; } 96% { opacity: calc(var(--peak, 0.45) * 0.6); } 98.5% { opacity: 0; } }
 @keyframes drift { from { transform: translateX(-9%); } to { transform: translateX(9%); } }
 @keyframes march { from { stroke-dashoffset: 3.5; } }
+/* Reflet qui passe sur les cartes révélées */
+.flip .art::before { content: ""; position: absolute; z-index: 1; inset: 0 auto 0 0; width: 45%; background: linear-gradient(90deg, transparent, #fff5, transparent); transform: translateX(-120%); }
+
+/* ---------- Héros, pouvoirs, événements, épilogue ---------- */
+
+.heroes { display: grid; gap: 8px; }
+.hero { display: grid; grid-template-columns: 58px 1fr; gap: 12px; align-items: center; text-align: left; padding: 8px 14px 8px 10px; font-weight: 600; font-size: 0.95rem; line-height: 1.25; }
+.hero img { height: 66px; object-fit: cover; object-position: 50% 12%; border: 2px solid var(--gold); border-radius: 6px; }
+.hero b { display: block; font: 700 1.08rem/1.25 var(--title); color: var(--pale); }
+.power { display: flex; align-items: center; justify-content: center; gap: 8px; padding-block: 4px; --fill: radial-gradient(ellipse at 50% 0, #b795ee, #5b3a94 35%, #2f1a58); }
+.power img { width: 34px; height: 38px; object-fit: cover; object-position: 50% 12%; border: 2px solid var(--gold); border-radius: 50%; }
+.scene-event { position: relative; overflow: hidden; border: 3px solid #b98a3a; border-radius: 8px; aspect-ratio: 2; }
+.scene-event img { height: 100%; object-fit: cover; }
+.tag { font-weight: 800; color: #7a4a00; }
+.solo.small { width: 38%; }
+.solo.small .plate { font-size: 1rem; } .solo.small .stamped::after { font-size: 0.9rem; border-width: 3px; padding: 2px 6px; }
+.epilogue { position: relative; overflow: hidden; border: 4px solid #b98a3a; border-radius: 10px; aspect-ratio: 1.45; }
+.epilogue > img { height: 100%; object-fit: cover; filter: brightness(0.65); }
+.epilogue .pair { bottom: 34px; }
+.epilogue .pair .card { width: 27%; }
+.epilogue > .plate { position: absolute; z-index: 2; left: 50%; bottom: 6px; transform: translateX(-50%); padding-inline: 16px; }
+.story { font: 700 1.05rem/1.45 var(--title); }
+.rank { text-align: center; border-block: 3px double #a07a3e; padding: 6px; }
+.rank b { display: block; font: 700 1.4rem/1.2 var(--title); color: #6d1022; }
+#startBtn { position: sticky; bottom: 10px; z-index: 3; }
