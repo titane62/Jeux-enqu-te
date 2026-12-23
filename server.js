@@ -6,7 +6,7 @@ const { WebSocketServer } = require('ws');
 const scenarios = require('./scenarios');
 
 /*
- * CONTRAT WEBSOCKET (utilisé par public/index.html, à ne pas casser)
+ * CONTRAT WEBSOCKET (utilisé par public/grande.html, à ne pas casser)
  *
  * Page -> serveur
  *   { type: 'join', name, token?, resume?, players? }

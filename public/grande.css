@@ -255,3 +255,4 @@ summary { cursor: pointer; font-weight: 700; padding: 0.6rem 0; }
 /* Vignettes des lieux : assez basses pour que tout tienne sans défiler. */
 .rooms svg { height: clamp(48px, 9vh, 90px); }
 @media (min-width: 640px) { .rooms button { font-size: 0.95rem; } }
+.back { color: var(--lamp); padding: 0.7rem; }

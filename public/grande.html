@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17213d">
+  <title>Grande enquête : Dossier d'Enquête</title>
+  <link rel="stylesheet" href="grande.css">
+  <script src="scenes.js" defer></script>
+  <script src="grande.js" defer></script>
+</head>
+<body>
+  <!-- Accueil -->
+  <main class="screen panel" id="home">
+    <div class="cover" id="homeCover"></div>
+    <h1>Dossier d'Enquête</h1>
+    <p class="lead">Qui est le voleur ?</p>
+    <div id="sizeBox">
+      <h2 id="sizeLabel">Combien de joueurs ?</h2>
+      <div class="sizes" id="sizes" role="group" aria-labelledby="sizeLabel"></div>
+    </div>
+    <p id="roomInfo" hidden></p>
+    <input id="nameInput" type="text" maxlength="24" aria-label="Ton pseudo" placeholder="Ton pseudo" autocomplete="nickname">
+    <button id="joinBtn" class="primary big" disabled>Jouer</button>
+    <p class="muted" id="homeStatus" role="status"></p>
+    <a class="back" href="./">Revenir au jeu simple</a>
+  </main>
+
+  <!-- Salle d'attente -->
+  <main class="screen panel" id="lobby" hidden>
+    <h1>On attend les autres</h1>
+    <p class="lead" id="lobbyCount" role="status"></p>
+    <ul class="seats" id="seats"></ul>
+    <button class="primary big" id="inviteBtn">Inviter</button>
+    <button id="startBtn" hidden>Commencer sans attendre</button>
+    <button class="leaveBtn">Quitter</button>
+    <p class="muted" id="inviteStatus" role="status"></p>
+  </main>
+
+  <!-- Partie -->
+  <main class="screen" id="game" hidden>
+    <header class="bar">
+      <div class="progress">
+        <span id="progressText"></span>
+        <div class="track"><div id="progressFill"></div></div>
+      </div>
+      <button id="menuBtn">Menu</button>
+    </header>
+    <p class="hint" id="hint" role="status"></p>
+
+    <section class="view" id="exploreView">
+      <div class="scene" id="scene"></div>
+      <nav class="rooms" id="rooms" aria-label="Lieux"></nav>
+    </section>
+
+    <section class="view" id="suspectsView" hidden>
+      <div class="suspects" id="suspects"></div>
+      <div class="facts" id="thief"></div>
+    </section>
+
+    <section class="view" id="chatView" hidden>
+      <div class="chat" id="chat" role="log"></div>
+      <form class="chat-form" id="chatForm">
+        <input id="msgInput" type="text" maxlength="300" aria-label="Ton message" placeholder="Ton message" autocomplete="off">
+        <button class="primary" id="sendBtn">Envoyer</button>
+      </form>
+    </section>
+
+    <nav class="tabs" id="tabs" aria-label="Écrans">
+      <button data-view="explore">Fouiller</button>
+      <button data-view="suspects">Suspects</button>
+      <button data-view="chat">Discuter</button>
+    </nav>
+  </main>
+
+  <p class="toast" id="toast" role="status" hidden></p>
+  <div class="offline" id="offline" hidden>
+    <span id="offlineText"></span>
+    <button id="reconnectBtn">Reconnecter</button>
+  </div>
+
+  <!-- Présentation de l'affaire -->
+  <dialog id="intro" aria-labelledby="introTitle">
+    <div class="cover" id="introCover"></div>
+    <h2 id="introTitle"></h2>
+    <p id="introText"></p>
+    <div class="faces" id="introFaces"></div>
+    <button class="primary big" id="introBtn">Commencer</button>
+  </dialog>
+
+  <!-- Indice trouvé -->
+  <dialog id="clueCard" class="paper" aria-labelledby="clueTitle">
+    <p class="tag" id="clueTag"></p>
+    <h2 id="clueTitle"></h2>
+    <p id="clueText"></p>
+    <button class="primary big" id="clueBtn">Continuer</button>
+  </dialog>
+
+  <!-- Fiche d'un suspect -->
+  <dialog id="suspectCard" aria-labelledby="suspectName">
+    <div class="portrait" id="suspectFace"></div>
+    <h2 id="suspectName"></h2>
+    <p class="muted" id="suspectRole"></p>
+    <ul class="facts-list" id="suspectFacts"></ul>
+    <button id="innocentBtn"></button>
+    <button class="danger big" id="accuseBtn">C'est le voleur !</button>
+    <button id="suspectClose">Fermer</button>
+  </dialog>
+
+  <!-- Confirmation du vote -->
+  <dialog id="confirmCard" aria-labelledby="confirmTitle">
+    <div class="portrait" id="confirmFace"></div>
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmText"></p>
+    <button class="danger big" id="confirmYes">Oui, j'accuse</button>
+    <button id="confirmNo">Pas encore</button>
+  </dialog>
+
+  <!-- Verdict -->
+  <dialog id="verdict" aria-labelledby="verdictTitle">
+    <h2 id="verdictTitle"></h2>
+    <div class="faces lineup" id="lineup"></div>
+    <div id="verdictEnd" hidden>
+      <p id="verdictText"></p>
+      <button class="primary big" id="againBtn">Nouvelle enquête</button>
+      <p class="muted" id="againWait">L'hôte peut lancer une nouvelle enquête.</p>
+      <button id="verdictClose">Revoir les lieux</button>
+    </div>
+  </dialog>
+
+  <!-- Menu -->
+  <dialog id="menu" aria-labelledby="menuTitle">
+    <h2 id="menuTitle">Menu</h2>
+    <p class="muted" id="menuInfo"></p>
+    <details open>
+      <summary>Comment jouer</summary>
+      <ol>
+        <li>Touche les objets pour trouver des indices.</li>
+        <li>Écarte les suspects innocents.</li>
+        <li>Accuse le voleur.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Mes notes</summary>
+      <textarea id="notes" rows="4" aria-label="Mes notes" placeholder="Visibles par toi seul"></textarea>
+    </details>
+    <details>
+      <summary>Journal</summary>
+      <div class="journal" id="journal"></div>
+      <button id="downloadBtn">Télécharger le rapport</button>
+    </details>
+    <button id="menuInvite">Inviter un joueur</button>
+    <button class="leaveBtn">Quitter la partie</button>
+    <button class="primary" id="menuClose">Fermer</button>
+  </dialog>
+</body>
+</html>
