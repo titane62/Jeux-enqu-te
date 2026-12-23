@@ -1,9 +1,12 @@
-// Affichage et déroulement de « Minuit au manoir ». Règles : moteur.js. Dessins : scenes.js.
+// Affichage et déroulement de « Minuit au manoir ». Règles : moteur.js. Illustrations : dossier img.
 "use strict";
 {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const COLORS = ["#45d0bd", "#ffb3a7", "#f6cf5a", "#a9b8ff"];
+const COLORS = ["#1c7a45", "#a3283a", "#1f5f94", "#94640c"]; // vert, rouge, bleu, or : comme les pions
+// Dans la version en un seul fichier, IMAGES contient les illustrations.
+const picture = (id, ext = "jpg") => (window.IMAGES && window.IMAGES[id]) || `img/${id}.${ext}`;
+const img = (id, ext) => `<img src="${picture(id, ext)}" alt="" draggable="false">`;
 const BOTS = ["Rose", "Basile", "Odile", "Gaspard"];
 
 const NAMES = {
@@ -19,27 +22,20 @@ const TITLES = { who: "Qui ?", what: "Avec quoi ?", where: "Où ?" };
 const nameOf = (c) => NAMES[c][0];
 const sentence = (g) => `${nameOf(g.who)}, ${NAMES[g.what][1]}, ${NAMES[g.where][1]}`;
 
-const THINGS = {
-  poison: '<path d="M40 8h20v12l-4 4v14q24 10 24 32 0 22-30 22T20 70q0-22 24-32V24l-4-4z" fill="#d5f0ee"/><path d="M24 62q26-10 52 0 6 26-26 26T24 62z" fill="#7a4fc0"/><circle cx="42" cy="72" r="5" fill="#b795ee"/><circle cx="58" cy="66" r="3.5" fill="#b795ee"/><path d="M39 4h22v10H39z" fill="#a4603a"/><path d="M30 58q2-8 9-12" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>',
-  parapluie: '<path d="M50 14v66q0 12-10 12t-10-10" stroke="#6b3a20" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M6 52Q12 12 50 12t44 40q-8-8-15 0-7-8-14 0-8-8-15 0-7-8-15 0-7-8-14 0-7-8-15 0z" fill="#3e7cb1"/><path d="M50 12q-16 14-15 40 7-8 15 0 8-8 15 0 1-26-15-40z" fill="#2d5c86"/><path d="M50 6v8" stroke="#6b3a20" stroke-width="5" stroke-linecap="round"/>',
-  statuette: '<rect x="24" y="80" width="52" height="13" rx="2" fill="#5a3420"/><path d="M34 80q4-20 8-26-12 0-16-16 12 0 18 6-4-22 6-32 10 10 6 32 6-6 18-6-4 16-16 16 4 6 8 26z" fill="#e2a92e"/><path d="M50 12q10 10 6 32 6-6 18-6-4 16-16 16 4 6 8 26H50z" fill="#b97f14"/><circle cx="50" cy="26" r="3" fill="#fff2c4"/>',
-  poele: '<path d="M60 58l30 32" stroke="#6b3a20" stroke-width="11" stroke-linecap="round"/><circle cx="40" cy="38" r="33" fill="#33343f"/><circle cx="40" cy="38" r="25" fill="#555868"/><path d="M24 30q8-12 22-10" stroke="#8b8fa3" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="85" cy="85" r="2.5" fill="#fdeee2"/>',
-  marteau: '<path d="M44 34h12l4 60H40z" fill="#b8703c"/><path d="M50 34h6l4 60H50z" fill="#8f5228"/><path d="M22 12h40q18 0 26 20-12-7-24-4v10H22z" fill="#6c7186"/><path d="M14 10h12v30H14z" fill="#454a5c"/><path d="M28 16h32" stroke="#a9afc4" stroke-width="4" stroke-linecap="round"/>',
-  foulard: '<path d="M14 30q36-24 72 0-6 18-28 18l20 40-18 6-14-40-18 34-16-8 24-34Q18 46 14 30z" fill="#c92a4b"/><path d="M58 48l20 40-18 6-14-40z" fill="#9b1a37"/><g fill="#ffd9c9"><circle cx="30" cy="31" r="4"/><circle cx="50" cy="27" r="4"/><circle cx="70" cy="32" r="4"/><circle cx="62" cy="70" r="4"/><circle cx="26" cy="72" r="4"/></g><circle cx="48" cy="46" r="9" fill="#e6567a"/>'
-};
-const STAIRS = '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="100" height="100" fill="#6d3a2c"/><path d="M30 100V24h40v76z" fill="#c92a4b"/><path d="M22 34h56M20 46h60M18 58h64M16 70h68M14 82h72M12 94h76" stroke="#3a0b1b" stroke-width="3"/><path d="M22 24v76M78 24v76" stroke="#e2a92e" stroke-width="5"/><circle cx="22" cy="24" r="6" fill="#e2a92e"/><circle cx="78" cy="24" r="6" fill="#e2a92e"/></svg>';
-
-function art(card) {
-  const k = kindOf(card);
-  if (k === "who") return `<div class="art">${portraitSvg(card)}</div>`;
-  if (k === "where") return `<div class="art">${sceneSvg(card)}</div>`;
-  return `<div class="art thing"><svg viewBox="0 0 100 100" aria-hidden="true">${THINGS[card]}</svg></div>`;
-}
+const art = (card) => `<div class="art ${kindOf(card)}">${img(card)}</div>`;
 const cardHtml = (card, { cls = "", note = "", tag = "div", attr = "" } = {}) =>
-  `<${tag} class="card ${cls}" data-card="${card}" ${attr}>${art(card)}<b>${nameOf(card)}</b>${note ? `<small>${note}</small>` : ""}</${tag}>`;
-const pawnSvg = (i) => `<svg viewBox="0 0 40 56" aria-hidden="true"><ellipse cx="20" cy="50" rx="17" ry="5" fill="#0006"/><path d="M6 48q2-20 10-26h8q8 6 10 26-14 7-28 0z" fill="${COLORS[i]}" stroke="#2c0f1a" stroke-width="3"/><circle cx="20" cy="14" r="11" fill="${COLORS[i]}" stroke="#2c0f1a" stroke-width="3"/></svg>`;
-const DOTS = { 1: [[30, 30]], 2: [[18, 18], [42, 42]], 3: [[16, 16], [30, 30], [44, 44]] };
-const dieSvg = (n) => `<svg viewBox="0 0 60 60" role="img" aria-label="Dé : ${n}"><rect x="3" y="3" width="54" height="54" rx="12" fill="#fdeee2"/>${DOTS[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#c92a4b"/>`).join("")}</svg>`;
+  `<${tag} class="card ${cls}" data-card="${card}" ${attr}>${art(card)}<b class="plate">${nameOf(card)}</b>${note ? `<small>${note}</small>` : ""}</${tag}>`;
+const DOTS = { 1: [[31, 45]], 2: [[19, 33], [43, 57]], 3: [[17, 31], [31, 45], [45, 59]] };
+const pip = (x, y, rx, ry) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#2b1a10"/><ellipse cx="${x + 0.8}" cy="${y + 1}" rx="${rx * 0.62}" ry="${ry * 0.62}" fill="#5a3a22"/>`;
+const dieSvg = (n) => `<svg viewBox="0 0 80 84" role="img" aria-label="Dé : ${n}"><defs>
+  <linearGradient id="d1" x2="1" y2="1"><stop stop-color="#fff8e4"/><stop offset="1" stop-color="#dcc79c"/></linearGradient>
+  <linearGradient id="d2" x2="1"><stop stop-color="#b89f70"/><stop offset="1" stop-color="#8d744a"/></linearGradient></defs>
+  <ellipse cx="42" cy="78" rx="36" ry="5" fill="#0008"/>
+  <path d="M6 20L20 7q2-2 5-2h45q5 0 4 4L60 22z" fill="#fffbec" stroke="#fffbec" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M58 20L74 6q3 1 3 4v45q0 3-2 5L59 74z" fill="url(#d2)" stroke="#a78d5d" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="3" y="17" width="57" height="58" rx="10" fill="url(#d1)" stroke="#c9b184"/>
+  ${pip(28, 13, 5, 2)}${pip(52, 13, 5, 2)}${pip(68, 28, 2.6, 5)}${pip(68, 42, 2.6, 5)}${pip(68, 56, 2.6, 5)}
+  ${DOTS[n].map(([x, y]) => pip(x, y, 6.2, 6.2)).join("")}</svg>`;
 
 /* ---------- État ---------- */
 
@@ -63,24 +59,24 @@ const wait = (ms) => {
 
 /* ---------- Plateau ---------- */
 
-const SLOTS = [[-0.24, 0.02], [0.02, 0.02], [-0.24, 0.24], [0.02, 0.24]];
+const SLOTS = [[-0.38, -0.12], [-0.19, -0.06], [0.0, -0.06], [0.19, -0.12]];
 function buildBoard() {
   let doors = "";
   for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
     const x = (c + 0.5) * 33.33, y = (r + 0.5) * 33.33;
-    if (c < 2) doors += `<i class="door" style="left:${x + 14}%;top:${y - 4}%;width:6%;height:8%"></i>`;
-    if (r < 2) doors += `<i class="door" style="left:${x - 4}%;top:${y + 14}%;width:8%;height:6%"></i>`;
+    if (c < 2) doors += `<i class="door" style="left:${x + 14.2}%;top:${y - 7}%;width:4.9%;height:14%"></i>`;
+    if (r < 2) doors += `<i class="door flat" style="left:${x - 7}%;top:${y + 14.2}%;width:14%;height:4.9%"></i>`;
   }
   $("board").innerHTML = doors + PLAN.map((r) => r === "escalier"
-    ? `<button class="room stairs" disabled aria-label="Escalier">${STAIRS}<b>Départ</b></button>`
-    : `<button class="room" data-room="${r}" disabled>${sceneSvg(r)}<b>${nameOf(r)}</b></button>`).join("") +
-    game.players.map((_, i) => `<div class="pawn" data-pawn="${i}">${pawnSvg(i)}</div>`).join("");
+    ? `<button class="room stairs" disabled aria-label="Escalier">${img("escalier")}<b class="plate">Départ</b></button>`
+    : `<button class="room" data-room="${r}" disabled>${img(r)}<b class="plate">${nameOf(r)}</b></button>`).join("") +
+    game.players.map((_, i) => `<div class="pawn" data-pawn="${i}">${img(`pion${i}`, "webp")}</div>`).join("");
   draw();
 }
 
 function draw() {
   $("seats").innerHTML = game.players.map((p, i) =>
-    `<li class="${i === game.turn ? "on" : ""} ${p.out ? "out" : ""}" style="background:${COLORS[i]}" title="${esc(p.name)}">${esc(p.name[0].toUpperCase())}</li>`).join("");
+    `<li class="${i === game.turn ? "on" : ""} ${p.out ? "out" : ""}" style="--c:${COLORS[i]}" title="${esc(p.name)}">${esc(p.name[0].toUpperCase())}</li>`).join("");
   game.players.forEach((p, i) => {
     const at = PLAN.indexOf(p.room);
     const pawn = $("board").querySelector(`[data-pawn="${i}"]`);
@@ -91,7 +87,7 @@ function draw() {
 
 function panel(html) { $("panel").innerHTML = html; }
 const talk = () => `<ul class="talk">${lines.slice(-5).map(([i, t]) =>
-  `<li><i style="background:${COLORS[i]}">${esc(game.players[i].name[0].toUpperCase())}</i><span>${t}</span></li>`).join("")}</ul>`;
+  `<li><i style="--c:${COLORS[i]}">${esc(game.players[i].name[0].toUpperCase())}</i><span>${t}</span></li>`).join("")}</ul>`;
 function tell(i, text) {
   lines.push([i, text]);
   game.log.push(`${game.players[i].name} : ${text.replace(/<[^>]+>/g, "")}`);
@@ -112,8 +108,9 @@ function press(root) {
 const sheet = $("sheet");
 let closable = true;
 sheet.addEventListener("cancel", (e) => { if (!closable) e.preventDefault(); });
-function open(html, canClose = false) {
+function open(html, canClose = false, style = "") {
   closable = canClose;
+  sheet.className = style;
   sheet.innerHTML = `<div class="stack">${html}</div>`;
   if (!sheet.open) sheet.showModal();
   sheet.scrollTop = 0;
@@ -150,12 +147,12 @@ const statusOf = (me) => status(me, deduce(game, me, Boolean(game.players[me].he
 function notebook() {
   const me = viewer, p = game.players[me];
   const st = statusOf(me);
-  open(`<h2>Carnet de ${label(me)}</h2>
-    <p>Les cartes barrées sont hors de cause. Touche une carte pour la marquer d'un « ? ».</p>
+  open(`<h2 class="center">Carnet de ${label(me)}</h2>
+    <p class="center">Les cartes barrées sont hors de cause. Touche une carte pour la marquer d'un « ? ».</p>
     ${KINDS.map((k) => `<h3>${TITLES[k]}</h3><div class="cards">${CARDS[k].map((c) => cardHtml(c, { ...st(c), tag: "button" })).join("")}</div>`).join("")}
     <button class="wide" id="helpBtn">${p.help ? "Aide activée : retirer" : "Aide-moi à déduire"}</button>
     <details><summary>Tout ce qui s'est dit</summary><ul class="talk">${game.log.slice().reverse().map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>
-    <div class="stick"><button class="go" data-go="1">Fermer</button></div>`, true);
+    <div class="stick"><button class="go" data-go="1">Fermer</button></div>`, true, "book");
   press(sheet).then(() => sheet.close());
   $("helpBtn").onclick = () => { p.help = !p.help; const y = sheet.scrollTop; notebook(); sheet.scrollTop = y; };
   sheet.querySelectorAll("button.card").forEach((b) => {
@@ -251,8 +248,8 @@ async function finish(winner) {
 async function humanTurn(i) {
   const p = game.players[i];
   await passTo(i);
-  const recap = lines.length ? talk() : `<p>${game.round === 1 ? "Lance le dé, puis choisis une pièce à fouiller." : ""}</p>`;
-  panel(`<h2>À toi, ${label(i)} !</h2>${recap}<div class="row"><button class="go" data-go="roll">Lancer le dé</button></div><button class="wide danger" data-go="accuse">Je connais la solution</button>`);
+  const recap = lines.length ? talk() : `<p class="center">${game.round === 1 ? "Lance le dé, puis choisis une pièce à fouiller." : ""}</p>`;
+  panel(`<h2 class="center">À toi, ${label(i)} !</h2>${recap}<div class="turn"><div class="die still">${dieSvg(3)}</div><div><button class="go" data-go="roll">Lancer le dé</button><button class="wide danger" data-go="accuse">Je connais la solution</button></div></div>`);
   for (;;) {
     const go = await press($("panel"));
     if (go === "roll") break;
@@ -379,8 +376,8 @@ function home() {
   $("table").hidden = true;
   $("home").hidden = false;
   const old = restore();
-  $("home").innerHTML = `<div class="poster">${sceneSvg("salon")}<p>Le comte a été assommé ! Qui, avec quoi, et où ?</p></div>
-    <h1>Minuit au manoir</h1>
+  $("home").innerHTML = `<div class="crest">${img("blason", "webp")}</div><h1>Minuit au manoir</h1><div class="frieze"></div>
+    <div class="poster">${img("salon")}</div><p class="center lead">Le comte a été assommé !<br>Qui, avec quoi, et où ?</p>
     ${old ? '<button class="go" id="resume">Reprendre la partie</button>' : ""}
     <div><h3 id="l1">Combien êtes-vous autour du téléphone ?</h3><div class="choice" role="group" aria-labelledby="l1">${[1, 2, 3, 4].map((n) => `<button data-n="${n}" aria-pressed="${n === setup.n}">${n}</button>`).join("")}</div></div>
     <div class="names">${Array.from({ length: setup.n }, (_, i) => `<input id="name${i}" maxlength="14" value="${esc(setup.names[i])}" placeholder="${setup.n > 1 ? `Prénom du joueur ${i + 1}` : "Ton prénom"}" aria-label="Prénom du joueur ${i + 1}">`).join("")}</div>
