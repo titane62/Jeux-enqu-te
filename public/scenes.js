@@ -164,5 +164,5 @@ function sceneSvg(id) {
   return `<svg viewBox="0 0 360 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENES[id] || ""}</svg>`;
 }
 function portraitSvg(id) {
-  return `<svg viewBox="0 0 120 120" aria-hidden="true">${PORTRAITS[id] || ""}</svg>`;
+  return `<svg viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${PORTRAITS[id] || ""}</svg>`;
 }
