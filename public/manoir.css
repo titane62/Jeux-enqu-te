@@ -50,7 +50,8 @@ button:disabled:not(.room) { filter: grayscale(0.7) brightness(0.65); }
 .crest { width: 118px; margin: 0 auto -4px; filter: drop-shadow(0 6px 10px #000a); }
 .frieze { height: 34px; background: url(img/frise.webp) center / contain no-repeat; transform: scaleY(-1); margin-top: -6px; }
 .poster { padding: 5px; background: var(--metal); border-radius: 12px; box-shadow: 0 12px 26px #000b; }
-.poster img { border-radius: 8px; aspect-ratio: 1.7; object-fit: cover; }
+.poster > div { position: relative; overflow: hidden; border-radius: 8px; aspect-ratio: 1.7; }
+.poster img { height: 100%; object-fit: cover; }
 .lead { font: 700 1.25rem/1.3 var(--title); }
 .choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 8px; }
 .choice [aria-pressed="true"] { color: var(--ink); text-shadow: none; --fill: linear-gradient(#f8e8bd, #d3ae64); }
@@ -114,9 +115,10 @@ header button { padding: 0.3rem 0.8rem; min-height: 46px; }
 .card .who { aspect-ratio: 0.8; } .card .what { aspect-ratio: 0.86; } .card .where { aspect-ratio: 1.12; }
 .card .plate { margin-top: 2px; font-size: 0.92rem; }
 .card small { display: block; font-size: 0.8rem; font-weight: 800; line-height: 1.2; padding: 3px 2px 1px; color: #3b210c; }
-/* Carte hors de cause : croix à l'encre rouge */
-.card.known .art img { filter: sepia(0.9) brightness(0.62); }
-.card.known .art::after { content: ""; position: absolute; inset: 12%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M8 10c14 12 30 28 45 43M52 7C40 20 22 38 7 54' fill='none' stroke='%23fff1cf' stroke-width='12' stroke-linecap='round'/%3E%3Cpath d='M8 10c14 12 30 28 45 43M52 7C40 20 22 38 7 54' fill='none' stroke='%23b3162c' stroke-width='7.5' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* Carte hors de cause : vernis sépia et cachet d'encre */
+.card.known .art img { filter: sepia(0.85) brightness(0.72) contrast(0.85); }
+.card.known::after, .card.stamped::after { content: attr(data-stamp); position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%) rotate(-14deg); padding: 2px 6px; border: 3px double #a3122a; border-radius: 5px; background: #fbeecbe6; color: #a3122a; font: 700 0.88rem/1.25 var(--title); text-transform: uppercase; }
+.solo .stamped::after { font-size: 1.5rem; border-width: 5px; padding: 4px 12px; top: 48%; }
 .card.flag { box-shadow: 0 0 0 3px #b3162c, 0 5px 10px #0008; }
 .card.flag::after { content: "?"; position: absolute; top: -5px; right: -5px; width: 32px; height: 32px; font: 700 1.2rem/28px var(--title); border-radius: 50%; border: 2px solid var(--pale); background: #b3162c; color: #fff; }
 .card[aria-pressed="true"] { box-shadow: 0 0 0 4px #14806b, 0 0 16px 6px #ffcf62; transform: translateY(-3px); }
@@ -133,8 +135,13 @@ dialog {
 dialog::backdrop { background: #140206e0; }
 dialog h2 { color: #6d1022; }
 dialog h3 { color: #5b3410; border-bottom: 1px solid #a07a3e; padding-bottom: 3px; margin-top: 4px; }
-/* Carnet d'enquêteur : tranche de cuir et œillets de laiton */
-dialog.book { padding-left: 46px; background: radial-gradient(circle at 17px 17px, #1b0904 5px, #e2bd70 5.5px 8px, #5b3d10 8.5px 9px, transparent 9.5px) 0 0 / 34px 52px repeat-y local, linear-gradient(90deg, #3d1f0e, #6d3b1a 30px, #2a1108 32px, #0003 36px, transparent 46px) local, repeating-linear-gradient(transparent 0 31px, #a07a3e44 31px 32px) local, #ecd9b0; }
+/* Calepin à spirale : il monte du bas et laisse voir le plateau */
+dialog.book { width: min(600px, 100vw); max-height: 72vh; margin: auto auto 0; padding-top: 0; border-image: none; border: 0; border-radius: 16px 16px 0 0; box-shadow: 0 0 0 5px #5b3017, 0 0 0 6px #cda250, 0 -16px 40px #000; background: repeating-linear-gradient(transparent 0 31px, #a07a3e44 31px 32px) local, #ecd9b0; }
+dialog.book::backdrop { background: #14020699; }
+.grip { position: sticky; top: 0; z-index: 3; height: 46px; margin: 0 -18px; touch-action: none; cursor: grab; border-radius: 16px 16px 0 0; background: linear-gradient(#5a3a1c, #5a3a1c) 50% 6px / 58px 5px no-repeat, radial-gradient(ellipse 4px 15px at 17px 24px, #fff3cf, #b98a3a 45%, #5b3d10 95%, transparent) 0 0 / 34px 46px, linear-gradient(#e2cc9d 70%, #cdb27a); box-shadow: 0 3px 6px #0004; }
+#tab { width: 100%; margin-bottom: -14px; min-height: 44px; padding-top: 14px; touch-action: none; color: var(--ink); text-shadow: none; font: 700 1rem/1 var(--title); }
+#tab::before { background: var(--gold); clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px); }
+#tab::after { inset: 2.5px 2.5px 0; clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 13px, 100% 100%, 0 100%, 0 13px); --fill: linear-gradient(#5a3a1c, #5a3a1c) 50% 6px / 58px 4px no-repeat, linear-gradient(#f3e4c1, #d6bb82); background: var(--fill); }
 .book .cards { gap: 8px; }
 .stack { display: grid; gap: 14px; }
 .rules { display: grid; gap: 10px; counter-reset: n; }
@@ -145,16 +152,97 @@ dialog.book { padding-left: 46px; background: radial-gradient(circle at 17px 17p
 .stick button { min-height: 56px; }
 summary { cursor: pointer; padding: 8px 0; font-weight: 800; }
 
+/* ---------- Ambiance du plateau ---------- */
+
+/* Même cadrage que l'illustration (534 x 418), pour que les lueurs tombent au bon endroit */
+.fx { position: absolute; left: 50%; top: 50%; height: 100%; min-width: 100%; aspect-ratio: 534 / 418; transform: translate(-50%, -50%); pointer-events: none; }
+.fx i, .flash { position: absolute; display: block; }
+.glow { border-radius: 50%; background: radial-gradient(circle, #ffd98acc, #ffae3d55 35%, transparent 68%); opacity: 0.45; }
+.glow.fire { background: radial-gradient(circle, #ffcf70, #ff7a1f88 35%, transparent 68%); }
+.pane { overflow: hidden; }
+.rain { inset: -60% -20% 0; background: linear-gradient(100deg, transparent 47%, #dcebff66 50%, transparent 53%) 0 0 / 13px 34px, linear-gradient(100deg, transparent 46%, #dcebff44 50%, transparent 54%) 5px 11px / 19px 47px; opacity: 0.55; }
+.flash { inset: 0; background: #cfe0ff; opacity: 0; }
+.mist { left: -30%; bottom: 4%; width: 160%; height: 34%; background: radial-gradient(ellipse at 25% 60%, #d9e6f577, transparent 45%), radial-gradient(ellipse at 70% 45%, #d9e6f566, transparent 48%); }
+.mist.two { bottom: 18%; opacity: 0.6; }
+
+/* ---------- Trace dorée et zoom sur la pièce ---------- */
+
+.trail { position: absolute; inset: 0; height: 100%; z-index: 2; pointer-events: none; }
+.trail path { fill: none; stroke: #ffe39a; stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 0.1 3.4; filter: drop-shadow(0 0 1px #ff9d2e); }
+.closeup { position: absolute; inset: 7%; z-index: 4; overflow: hidden; border-radius: 10px; border: 4px solid #ffe39a; box-shadow: 0 0 0 100vmax #0d0104aa, 0 0 34px 10px #ffc85a99; }
+.closeup > img { height: 100%; object-fit: cover; }
+.closeup .plate { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: max-content; font-size: 1.15rem; padding: 6px 18px 8px; }
+
+/* ---------- Table de lancer et dé en relief ---------- */
+
+.tray { position: relative; flex: none; overflow: hidden; border-radius: 8px; border: 3px solid #c39745; box-shadow: 0 0 0 1px #3a2408, 0 6px 12px #0009; aspect-ratio: 2.1; }
+.tray > img { height: 100%; object-fit: cover; object-position: 50% 100%; }
+.throw { position: absolute; left: 50%; top: 73%; width: 0; height: 0; }
+.shade { position: absolute; left: -34px; top: 10px; width: 72px; height: 26px; border-radius: 50%; background: radial-gradient(#000b, transparent 70%); }
+.hop { position: absolute; perspective: 620px; }
+.tilt, .cube { position: absolute; transform-style: preserve-3d; }
+.tilt { transform: rotateX(-44deg) rotateY(-28deg); }
+.cube span { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; padding: 7px; border-radius: 9px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); background: radial-gradient(circle at 35% 30%, #fffaf0, #ecdcb6 60%, #cdb27c); box-shadow: inset 0 0 0 1px #a98c55, inset 0 0 10px #a98c5599; }
+.cube span i { margin: 1px; border-radius: 50%; background: radial-gradient(circle at 60% 70%, #6b4a2c, #1f120a 60%); box-shadow: inset 0 1px 2px #000, 0 1px 0 #fff9; }
+.cube .top { transform: rotateX(90deg) translateZ(25.5px); } .cube .bottom { transform: rotateX(-90deg) translateZ(25.5px); }
+.cube .front { transform: translateZ(25.5px); } .cube .back { transform: rotateY(180deg) translateZ(25.5px); }
+.cube .right { transform: rotateY(90deg) translateZ(25.5px); } .cube .left { transform: rotateY(-90deg) translateZ(25.5px); }
+
+/* ---------- Dos de carte et retournement ---------- */
+
+.card .back { position: absolute; inset: 0; padding: 5px; border-radius: 9px; background: var(--metal); transform: rotateY(180deg) translateZ(1px); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.card .back span { display: grid; place-items: center; height: 100%; border-radius: 6px; background: url(img/coin.webp) 3px 3px / 46px no-repeat, repeating-linear-gradient(45deg, #ffb3a70f 0 5px, transparent 5px 10px), repeating-linear-gradient(-45deg, #ffb3a70f 0 5px, transparent 5px 10px), radial-gradient(#7d1528, #3a0a16); box-shadow: inset 0 0 0 1px #3a2408, inset 0 0 0 4px #7d1528, inset 0 0 0 5px var(--gold); }
+.card .back img { width: 62%; }
+.flip { transform-style: preserve-3d; }
+
+/* ---------- J'accuse ! ---------- */
+
+dialog.climax { padding: 0; background: radial-gradient(ellipse at 50% 35%, #3a0a12, #0d0204 85%); color: var(--pale); overflow: hidden; }
+dialog.climax::backdrop { background: #050001f2; }
+.climax .stack { gap: 0; padding: 0; }
+.climax p { font: 700 1.4rem/1.2 var(--title); padding: 8px 0 2px; text-shadow: 0 2px 6px #000; }
+.velvet { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; padding: 26px 18px 40px; margin-top: 6px; background: radial-gradient(ellipse at 50% 20%, #ffe0a055, transparent 60%), radial-gradient(ellipse at 50% 0, #a61b34, #5a0c1c 75%); border-radius: 50% 50% 0 0 / 34px 34px 0 0; box-shadow: inset 0 3px 0 #d95c6d66; perspective: 700px; }
+.velvet .verdict { position: absolute; z-index: 5; left: 50%; top: 44%; transform: translate(-50%, -50%) rotate(-10deg); padding: 4px 20px 8px; font: 700 2.5rem/1.1 var(--title); border: 6px double; border-radius: 10px; white-space: nowrap; }
+.wrong .verdict { color: #b3122c; background: #fbeecbf0; }
+.gold .verdict { color: #4a2703; background: linear-gradient(#ffeebb, #d9a83f); box-shadow: 0 0 40px #ffcf62; }
+.gold .velvet .card { box-shadow: 0 0 0 2px #fff0b8, 0 0 26px 10px #ffcf62; }
+.wrong .velvet .card { filter: grayscale(0.7) brightness(0.6); transition: filter 0.4s; }
+.spark { position: absolute; left: 50%; top: 42%; width: 9px; height: 9px; border-radius: 50%; background: #ffe39a; box-shadow: 0 0 8px 2px #ffb52e; opacity: 0; }
+
 /* ---------- Animations ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
   dialog[open] { animation: up 0.3s ease-out; }
-  .flip { animation: flip 0.6s backwards; }
-  .flip:nth-child(2) { animation-delay: 0.9s; } .flip:nth-child(3) { animation-delay: 1.8s; }
+  dialog.book[open] { animation: slide 0.35s cubic-bezier(.2, .8, .3, 1); }
+  .flip { animation: turn 0.9s 0.25s cubic-bezier(.3, .7, .3, 1) backwards; }
+  .flip:nth-child(2) { animation-delay: 0.45s; } .flip:nth-child(3) { animation-delay: 0.65s; } .flip:nth-child(4) { animation-delay: 0.85s; } .flip:nth-child(5) { animation-delay: 1.05s; }
+  .velvet .flip { animation-delay: 0.7s; } .velvet .flip:nth-child(2) { animation-delay: 1.8s; } .velvet .flip:nth-child(3) { animation-delay: 2.9s; }
+  .stamped::after { animation: stamp 0.35s 1.5s cubic-bezier(.5, 0, .9, .5) backwards; }
+  .verdict { animation: stamp 0.35s cubic-bezier(.5, 0, .9, .5); }
+  .spark { animation: burst 1.5s ease-out forwards; }
+  .stage img { animation: beam 3s ease-in-out infinite; }
   .room.open { animation: beat 1.3s infinite; }
   .talk li:last-child { animation: up 0.3s ease-out; }
+  .glow { animation: flicker 2.6s ease-in-out infinite; }
+  .glow.fire { animation: flicker 0.9s ease-in-out infinite; }
+  .rain { animation: rain 0.75s linear infinite; }
+  .flash { animation: storm 15s linear infinite; }
+  .soft { --peak: 0.22; }
+  .mist { animation: drift 16s ease-in-out infinite alternate; }
+  .mist.two { animation-duration: 23s; animation-direction: alternate-reverse; }
+  .trail path { animation: march 0.5s linear infinite; }
 }
-@media (prefers-reduced-motion: reduce) { .pawn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pawn { transition: none; } .card .back { display: none; } }
 @keyframes up { from { opacity: 0; transform: translateY(18px); } }
-@keyframes flip { from { opacity: 0; transform: perspective(600px) rotateY(90deg); } }
+@keyframes slide { from { transform: translateY(100%); } }
+@keyframes turn { from { transform: perspective(700px) translateY(-10px) rotateY(180deg) scale(1.05); } to { transform: perspective(700px) rotateY(0); } }
+@keyframes stamp { from { opacity: 0; transform: translate(-50%, -50%) rotate(8deg) scale(2.6); } }
+@keyframes burst { 0% { opacity: 1; transform: rotate(var(--a)) translateX(10px); } 70% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(0.3); } }
+@keyframes beam { 50% { filter: brightness(1.14); } }
 @keyframes beat { 50% { border-color: #20b89a; } }
+@keyframes flicker { 0%, 100% { opacity: 0.42; } 22% { opacity: 0.62; } 41% { opacity: 0.36; } 63% { opacity: 0.7; } 82% { opacity: 0.48; } }
+@keyframes rain { from { transform: translate(6px, -34px); } to { transform: translate(0, 0); } }
+/* Deux lueurs brèves et douces toutes les 15 s, loin des seuils à risque */
+@keyframes storm { 0%, 91%, 100% { opacity: 0; } 92% { opacity: var(--peak, 0.45); } 94.5% { opacity: 0.06; } 96% { opacity: calc(var(--peak, 0.45) * 0.6); } 98.5% { opacity: 0; } }
+@keyframes drift { from { transform: translateX(-9%); } to { transform: translateX(9%); } }
+@keyframes march { from { stroke-dashoffset: 3.5; } }
