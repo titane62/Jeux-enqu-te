@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minuit au manoir</title>
+<meta name="claude:search" content="Jeu de société d'enquête en français : on lance le dé, on se déplace dans un manoir illustré, on fait des hypothèses (qui, avec quoi, où) et on élimine les cartes jusqu'à l'accusation. De 1 à 4 joueurs sur un seul téléphone, complétés par l'ordinateur. Plateau et cartes dessinés, fond bordeaux. Dans l'esprit des jeux de déduction comme le Cluedo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@500;800&family=Yeseva+One&display=swap">
+<link rel="stylesheet" href="manoir.css">
+</head>
+<body>
+<main id="home" class="home"></main>
+<main id="table" class="table" hidden>
+  <header>
+    <button id="quit">Menu</button>
+    <ol id="seats"></ol>
+    <button id="bookBtn">Carnet</button>
+  </header>
+  <div id="board"></div>
+  <section id="panel" aria-live="polite"></section>
+</main>
+<dialog id="sheet"></dialog>
+<script src="scenes.js"></script>
+<script src="moteur.js"></script>
+<script src="manoir.js"></script>
+</body>
+</html>
