@@ -31,6 +31,17 @@ const EVENTS = {
   courant: { title: "Courant d'air", text: "Une carte s'envole et tombe face visible.", image: "hall" }
 };
 const LIMIT = 60; // mode coopératif : le coupable s'enfuit à 1 h
+// Trois détails à examiner par pièce : [x, y en % de l'illustration, nom, anecdote].
+const DETAILS = {
+  bibliotheque: [[33, 45, "L'échelle", "Un barreau est plus propre que les autres. Quelqu'un y grimpe souvent."], [69, 50, "La lampe", "Elle est encore chaude. On lisait ici il y a peu."], [85, 70, "Le globe", "Il s'ouvre ! Dedans : deux verres et une bouteille de porto."]],
+  salon: [[24, 42, "L'horloge", "Elle avance de cinq minutes. Le comte détestait être en retard."], [50, 74, "La cheminée", "Un coin de papier brûlé : « ...ce soir, à minuit... »"], [73, 58, "Le gramophone", "Le disque tourne encore, mais la musique s'est arrêtée."]],
+  bureau: [[17, 80, "Le coffre", "Trois rayures toutes fraîches autour de la serrure."], [15, 32, "Le portrait", "L'arrière-grand-père du comte. Son regard te suit dans la pièce."], [52, 38, "La lampe", "Sous l'abat-jour, une minuscule clef est collée."]],
+  cuisine: [[87, 62, "Le gâteau", "Une part a disparu. La cuisinière est furieuse."], [70, 42, "Les casseroles", "Elles se balancent doucement... sans courant d'air."], [25, 74, "Le fourneau", "Encore brûlant. Qui cuisine à cette heure ?"]],
+  hall: [[21, 80, "Le porte-parapluies", "Il est trempé. Quelqu'un est sorti sous l'orage."], [50, 22, "Le vitrail", "À chaque éclair, il dessine un corbeau sur le sol."], [84, 86, "Le billet", "Un aller simple pour Venise, daté de demain."]],
+  jardin: [[28, 28, "La lanterne", "Des papillons de nuit y dansent en rond."], [56, 80, "Les empreintes", "Elles vont vers le manoir... et n'en reviennent pas."], [83, 72, "Le chat", "Il a tout vu. Il ne dira rien sans une sardine."]],
+  scene: [[28, 22, "Le projecteur", "Il est réglé sur une place vide du premier rang."], [50, 50, "Le rideau", "Il a bougé. Non ? Tu en es sûr ?"], [62, 88, "La rampe", "Une perle a roulé entre deux ampoules."]],
+  loges: [[25, 38, "Le miroir", "Un message au rouge à lèvres, effacé trop vite."], [68, 58, "Les costumes", "Un cintre est vide. Il manque une cape noire."], [84, 86, "La lettre", "« Mon cœur, brûle cette lettre. » Personne ne l'a brûlée."]]
+};
 const CONFESS = {
   helene: "« Trente ans que j'astique son argenterie sans un merci ! » s'écrie-t-elle en jetant son tablier.",
   ines: "« Il voulait me déshériter... J'ai perdu la tête. » Ses bijoux tremblent à son cou.",
@@ -45,9 +56,10 @@ const PROOF = {
 };
 const CASES = {
   libre: { title: "Partie libre", story: "Le comte a été assommé ! Qui, avec quoi, et où ?", image: "salon", clue: "Aucun indice au départ." },
-  bal: { title: "Le bal masqué", story: "Minuit sonne, les masques tombent... et le comte aussi. Deux invités dansaient devant tout le monde.", image: "scene", reveal: ["who", 2], clue: "2 suspects déjà innocentés.", level: "facile" },
-  testament: { title: "Le testament volé", story: "Le testament a disparu et le comte gît à terre. Les domestiques ont déjà fouillé deux pièces.", image: "bureau", reveal: ["where", 2], clue: "2 lieux déjà écartés.", level: "normal" },
-  boudoir: { title: "Le secret du boudoir", story: "Une lettre parfumée, un cœur de cire, un comte assommé. Un seul objet a été écarté.", image: "loges", reveal: ["what", 1], clue: "1 objet écarté, adversaires redoutables.", level: "normal" }
+  express: { title: "Partie express", story: "Le train du comte part dans dix minutes. Il faut faire vite !", image: "hall", reveal: [["who", 2], ["what", 2], ["where", 3]], clue: "Environ 10 minutes, 7 cartes déjà écartées." },
+  bal: { title: "Le bal masqué", story: "Minuit sonne, les masques tombent... et le comte aussi. Deux invités dansaient devant tout le monde.", image: "scene", reveal: [["who", 2]], clue: "2 suspects déjà innocentés.", level: "facile" },
+  testament: { title: "Le testament volé", story: "Le testament a disparu et le comte gît à terre. Les domestiques ont déjà fouillé deux pièces.", image: "bureau", reveal: [["where", 2]], clue: "2 lieux déjà écartés.", level: "normal" },
+  boudoir: { title: "Le secret du boudoir", story: "Une lettre parfumée, un cœur de cire, un comte assommé. Un seul objet a été écarté.", image: "loges", reveal: [["what", 1]], clue: "1 objet écarté, adversaires redoutables.", level: "normal" }
 };
 
 const NAMES = {
@@ -113,6 +125,13 @@ const KEY = "minuit-au-manoir";
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(game)); } catch {} };
 const forget = () => { try { localStorage.removeItem(KEY); } catch {} };
 const SOLVED = "minuit-affaires";
+const STATS = "minuit-palmares";
+const stats = () => { try { return { games: 0, wins: 0, tries: 0, right: 0, rooms: {}, badges: [], ...JSON.parse(localStorage.getItem(STATS)) }; } catch { return { games: 0, wins: 0, tries: 0, right: 0, rooms: {}, badges: [] }; } };
+const keepStats = (change) => { const s = stats(); change(s); try { localStorage.setItem(STATS, JSON.stringify(s)); } catch {} return s; };
+const BADGES = {
+  lame: ["Fine lame", "Gagner sans aucune erreur"], bluff: ["Coup de bluff", "Gagner avant la 5e manche"],
+  lieux: ["Maître des lieux", "Visiter les 8 pièces"], horloge: ["Plus vite que minuit", "Gagner contre l'horloge"], dossiers: ["Affaires classées", "Résoudre toutes les affaires"]
+};
 const solved = () => { try { return JSON.parse(localStorage.getItem(SOLVED)) || []; } catch { return []; } };
 const restore = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
 
@@ -134,6 +153,8 @@ let hurry = null; // un appui sur la table abrège l'attente quand l'ordinateur 
 /* ---------- Plateau ---------- */
 
 const SLOTS = [[-0.38, -0.12], [-0.19, -0.06], [0.0, -0.06], [0.19, -0.12]];
+// Porte dérobée dorée, dans les quatre pièces d'angle
+const TRAPDOOR = '<svg class="secret" viewBox="0 0 30 34" role="img" aria-label="Passage secret"><path d="M3 32V14Q3 2 15 2t12 12v18z" fill="#2a1108" stroke="#f0cf85" stroke-width="3"/><path d="M8 32V15q0-8 7-8t7 8v17z" fill="#ffd36a"/><path d="M11 32l4-14 4 14z" fill="#7a4312"/><circle cx="15" cy="13" r="2.6" fill="#7a4312"/></svg>';
 function buildBoard() {
   let doors = "";
   for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
@@ -143,7 +164,7 @@ function buildBoard() {
   }
   $("board").innerHTML = doors + PLAN.map((r) => r === "escalier"
     ? `<button class="room stairs" disabled aria-label="Escalier">${img("escalier")}${weather("escalier")}<b class="plate">Départ</b></button>`
-    : `<button class="room" data-room="${r}" disabled>${img(r)}${weather(r)}<b class="plate">${nameOf(r)}</b></button>`).join("") +
+    : `<button class="room" data-room="${r}" disabled>${img(r)}${weather(r)}${SECRETS.flat().includes(r) ? TRAPDOOR : ""}<b class="plate">${nameOf(r)}</b></button>`).join("") +
     game.players.map((_, i) => `<div class="pawn" data-pawn="${i}">${img(`pion${i}`, "webp")}</div>`).join("");
   draw();
 }
@@ -210,12 +231,28 @@ async function ask(html) {
   return value;
 }
 
+// À plusieurs, les cartes secrètes ne se montrent que tant que le doigt reste appuyé.
+async function secret(before, cardsHtml, after, action) {
+  if (humans() < 2) return ask(`${before}${cardsHtml}${after}<button class="go" data-go="1">${action}</button>`);
+  open(`${before}<div class="hold">${cardsHtml.replace(/ flip/g, " held")}</div><button class="wide danger" id="hold">Maintiens pour voir</button><div class="after" hidden>${after}<button class="go" data-go="1">${action}</button></div>`);
+  const zone = sheet.querySelector(".hold"), btn = $("hold");
+  const show = (e) => { if (e) e.preventDefault(); zone.classList.add("peek"); sheet.querySelector(".after").hidden = false; Sound.play("card"); };
+  const hide = () => zone.classList.remove("peek");
+  btn.onpointerdown = (e) => { btn.setPointerCapture(e.pointerId); show(e); };
+  btn.onpointerup = btn.onpointercancel = btn.onblur = hide;
+  btn.oncontextmenu = (e) => e.preventDefault();
+  btn.onkeydown = (e) => { if (e.key === " " && !e.repeat) show(e); };
+  btn.onkeyup = hide;
+  await press(sheet);
+  sheet.close();
+}
+
 // Le téléphone change de mains : rien de secret ne reste à l'écran.
 async function passTo(i) {
   if (viewer === i) return;
   viewer = i;
   if (humans() < 2) return;
-  await ask(`<h2 class="center">Passe le téléphone à ${label(i)}</h2><p class="center">Les autres ne regardent pas !</p><button class="go" data-go="1">C'est moi, ${label(i)}</button>`);
+  await ask(`<h2 class="center">Passe le téléphone à ${label(i)}</h2><p class="center">${pick([`L'heure est venue pour ${label(i)} de mener l'enquête... Les autres, fermez les yeux !`, `Chut ! Le manoir ne parle qu'à ${label(i)}.`, `Un secret attend ${label(i)}. Que personne ne se penche !`, `Les murs ont des oreilles, et les voisins des yeux. À ${label(i)} seulement !`])}</p><button class="go" data-go="1">C'est moi, ${label(i)}</button>`);
 }
 
 /* ---------- Carnet ---------- */
@@ -237,6 +274,12 @@ function status(me, view) {
 }
 const statusOf = (me) => status(me, deduce(game, me, Boolean(game.players[me].help)));
 
+// Une pastille par carte encore possible : moins il y en a, plus on brûle.
+function heading(k, st) {
+  const left = CARDS[k].filter((c) => !st(c).cls.includes("known")).length;
+  const heat = left === 1 ? "found" : left <= 3 ? "hot" : "";
+  return `<h3 class="left ${heat}">${TITLES[k]}<span>${left === 1 ? "Trouvé !" : `Il en reste ${left}`}</span><i>${"<u></u>".repeat(left)}</i></h3>`;
+}
 let ink = "suspect"; // tampon choisi
 function notebook(page = "cards") {
   const me = viewer, p = game.players[me];
@@ -251,7 +294,7 @@ function notebook(page = "cards") {
   } else {
     open(`${tabs}<h2 class="center">Carnet ${of(p.name)}</h2>
       <p class="center">Choisis un tampon et touche une carte, ou fais-le glisser dessus.</p>
-      ${KINDS.map((k) => `<h3>${TITLES[k]}</h3><div class="cards">${CARDS[k].map((c) => cardHtml(c, { ...st(c), tag: "button" })).join("")}</div>`).join("")}
+      ${KINDS.map((k) => `${heading(k, st)}<div class="cards">${CARDS[k].map((c) => cardHtml(c, { ...st(c), tag: "button" })).join("")}</div>`).join("")}
       <button class="wide" id="helpBtn">${p.help ? "Aide activée : retirer" : "Aide-moi à déduire"}</button>
       <div class="stick pads">${Object.entries(STAMPS).map(([k, t]) => `<button class="pad ${k}" data-ink="${k}" aria-pressed="${k === ink}">${t}</button>`).join("")}<button class="go" data-go="1">Fermer</button></div>`, true, "book");
     $("helpBtn").onclick = () => { p.help = !p.help; const y = sheet.scrollTop; notebook(); sheet.scrollTop = y; };
@@ -410,18 +453,24 @@ async function rollDie(i) {
 
 const center = (room) => { const at = PLAN.indexOf(room); return [((at % 3) + 0.5) * 33.33, (Math.floor(at / 3) + 0.5) * 33.33]; };
 
-// Le pion suit les portes : d'abord en ligne, puis en colonne, avec une trace dorée.
+// Étapes du trajet : en ligne puis en colonne, et en diagonale par un passage secret.
+function route(from, to) {
+  const doors = (a, b) => { const [x0, y0] = center(a), [x1, y1] = center(b); return x0 !== x1 && y0 !== y1 ? [[x1, y0], [x1, y1]] : a === b ? [] : [[x1, y1]]; };
+  const s = shortcut(from, to);
+  return s ? [...doors(from, s[0]), center(s[1]), ...doors(s[1], to)] : doors(from, to);
+}
 async function walk(i, to) {
-  const p = game.players[i], from = p.room;
-  const [x0, y0] = center(from), [x1, y1] = center(to);
+  const p = game.players[i], start = center(p.room), path = route(p.room, to);
   const board = $("board"), pawn = board.querySelector(`[data-pawn="${i}"]`);
-  board.insertAdjacentHTML("beforeend", `<svg class="trail" viewBox="0 0 100 100" aria-hidden="true"><path d="M${x0} ${y0}H${x1}V${y1}"/></svg>`);
+  board.insertAdjacentHTML("beforeend", `<svg class="trail" viewBox="0 0 100 100" aria-hidden="true"><path d="M${start.join(" ")}${path.map((q) => `L${q.join(" ")}`).join("")}"/></svg>`);
   const trail = board.lastElementChild;
+  Sound.play("step", (path[path.length - 1][0] - 50) / 45);
+  if (shortcut(p.room, to)) tell(i, "disparaît par un <b>passage secret</b>.");
   p.room = to;
-  Sound.play("step", (x1 - 50) / 45);
-  if (x0 !== x1 && y0 !== y1) {
-    pawn.style.left = `${x1 + SLOTS[i][0] * 33.33}%`;
-    await wait(620);
+  for (const [x, y] of path.slice(0, -1)) {
+    pawn.style.left = `${x + SLOTS[i][0] * 33.33}%`;
+    pawn.style.top = `${y + SLOTS[i][1] * 33.33 - 2}%`;
+    await wait(560);
   }
   draw();
   await wait(700);
@@ -438,14 +487,41 @@ async function interrogate(guess) {
   big.remove();
 }
 
-// La pièce s'agrandit et s'éclaire quand on y entre.
+// La pièce s'agrandit : on peut examiner trois détails à la loupe avant d'interroger.
 async function enter(room) {
   const tile = $("board").querySelector(`[data-room="${room}"]`);
-  $("board").insertAdjacentHTML("beforeend", `<div class="closeup">${img(room)}${weather(room)}<b class="plate">Arrivée ${NAMES[room][1]}</b></div>`);
+  $("board").insertAdjacentHTML("beforeend", `<div class="closeup search">${img(room)}${weather(room)}<div class="spots">${DETAILS[room].map(([x, y, name], k) =>
+    `<button class="room spot" data-detail="${k}" style="left:${x}%;top:${y}%" aria-label="${name}"></button>`).join("")}</div><i class="lens" hidden></i><b class="plate">${nameOf(room)}</b></div>`);
   const big = $("board").lastElementChild;
   const a = tile.getBoundingClientRect(), b = big.getBoundingClientRect();
   play3d(big, [{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px, ${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width}, ${a.height / b.height})`, opacity: 0.5 }, { transform: "none", opacity: 1 }], { duration: 550, easing: "cubic-bezier(.2,.8,.3,1)" });
-  await wait(1700);
+  keepStats((s) => {
+    s.rooms[room] = (s.rooms[room] || 0) + 1;
+    if (Object.keys(s.rooms).length === CARDS.where.length && !s.badges.includes("lieux")) s.badges.push("lieux");
+  });
+  const lens = big.querySelector(".lens"), spots = big.querySelector(".spots");
+  lens.style.backgroundImage = `url("${picture(room)}")`;
+  const look = (e) => {
+    const box = big.getBoundingClientRect(), pic = spots.getBoundingClientRect(), zoom = 2.4;
+    lens.hidden = false;
+    lens.style.left = `${e.clientX - box.left}px`;
+    lens.style.top = `${e.clientY - box.top}px`;
+    lens.style.backgroundSize = `${pic.width * zoom}px ${pic.height * zoom}px`;
+    lens.style.backgroundPosition = `${60 - (e.clientX - pic.left) * zoom}px ${60 - (e.clientY - pic.top) * zoom}px`;
+  };
+  big.onpointerdown = big.onpointermove = (e) => { if (e.buttons || e.pointerType === "mouse") look(e); };
+  big.onpointerup = big.onpointerleave = big.onpointercancel = () => { lens.hidden = true; };
+  panel(`<h2 class="center">${nameOf(room)}</h2><p class="center" id="detail">Glisse ton doigt pour sortir la loupe, ou touche un détail qui brille.</p><div class="row"><button class="go" data-go="1">Interroger</button></div>`);
+  big.querySelectorAll(".spot").forEach((btn) => {
+    btn.onclick = () => {
+      const [, , name, text] = DETAILS[room][btn.dataset.detail];
+      btn.classList.add("seen");
+      $("detail").innerHTML = `<b>${name}.</b> ${text}`;
+      Sound.play("card");
+      buzz(10);
+    };
+  });
+  await press($("panel"));
   big.remove();
 }
 
@@ -471,6 +547,7 @@ async function accuse(i, guess) {
   tell(i, `« <b>J'accuse ${sentence(guess)} !</b> »`);
   chronicle(`${game.players[i].name} se lève et accuse ${sentence(guess)} !`);
   await climax(i, guess, isRight(game, guess));
+  if (!game.players[i].bot) keepStats((t) => { t.tries += 1; if (isRight(game, guess)) t.right += 1; });
   if (isRight(game, guess)) return finish(i);
   game.errors = (game.errors || 0) + (game.players[i].bot ? 0 : 1);
   if (game.coop) {
@@ -503,6 +580,17 @@ async function finish(winner) {
   const story = w
     ? `${game.coop ? "L'équipe" : esc(w.name)} réunit tout le monde ${where} et pointe ${nameOf(s.who)} du doigt. ${CONFESS[s.who]} ${PROOF[s.what]} Le comte se réveille avec une belle bosse... et réclame son petit déjeuner.`
     : `Une heure sonne. Une calèche s'éloigne dans la nuit : ${nameOf(s.who)}, ${NAMES[s.who][1]}, ${she ? "s'est enfuie" : "s'est enfui"}. ${PROOF[s.what]} Tout s'était joué ${where}...`;
+  const before = stats().badges;
+  const after = keepStats((t) => {
+    t.games += 1;
+    if (!w || w.bot) return;
+    t.wins += 1;
+    const earn = (id, ok) => { if (ok && !t.badges.includes(id)) t.badges.push(id); };
+    earn("lame", !game.errors);
+    earn("bluff", game.round < 5);
+    earn("horloge", game.coop);
+    earn("dossiers", Object.keys(CASES).every((c) => solved().includes(c)));
+  }).badges.filter((id) => !before.includes(id));
   chronicle(w ? `${nameOf(s.who)} passe aux aveux. Affaire classée.` : "Le dossier reste ouvert.");
   const turns = game.round, fast = game.coop ? 13 : 6;
   const rank = !w ? "Détective à la retraite" : w.bot ? "Second rôle" : game.errors ? "Accusateur hâtif" : turns <= fast ? "Sherlock en herbe" : turns <= fast * 1.6 ? "Inspecteur de choc" : "Détective du dimanche";
@@ -510,6 +598,7 @@ async function finish(winner) {
     <div class="epilogue">${img(s.where)}${weather(s.where)}<div class="pair">${cardHtml(s.who, { cls: winner === null ? "flip" : "" })}${cardHtml(s.what, { cls: winner === null ? "flip" : "" })}</div><b class="plate">${nameOf(s.where)}</b></div>
     <p class="story">${story}</p>
     <p class="rank"><b>${rank}</b>${turns} manche${turns > 1 ? "s" : ""}, ${game.errors || 0} erreur${game.errors > 1 ? "s" : ""}</p>
+    ${after.length ? `<p class="center new-badge">Nouveau badge : <b>${after.map((id) => BADGES[id][0]).join(", ")}</b></p>` : ""}
     <button class="go" data-go="again">Rejouer</button><button class="wide" data-go="home">Accueil</button>`);
   if (go === "again") launch(game.options);
   else home();
@@ -589,7 +678,9 @@ function intuition(i) {
   if (found) learn(i, ...found);
   return found && found[0];
 }
-const showSecret = (title, card, text) => ask(`<h2 class="center">${title}</h2>${card ? `<div class="solo">${cardHtml(card, { cls: "flip stamped" })}</div>` : ""}<p class="center">${text}</p><button class="go" data-go="1">Compris</button>`);
+const showSecret = (title, card, text) => (card
+  ? secret(`<h2 class="center">${title}</h2>`, `<div class="solo">${cardHtml(card, { cls: " flip stamped" })}</div>`, `<p class="center">${text}</p>`, "Compris")
+  : ask(`<h2 class="center">${title}</h2><p class="center">${text}</p><button class="go" data-go="1">Compris</button>`));
 
 async function startPower(i) {
   const hero = game.players[i].hero;
@@ -651,7 +742,6 @@ async function humanTurn(i) {
   $("board").querySelectorAll(".room").forEach((b) => { b.disabled = true; b.classList.remove("open"); });
   panel('<h2 class="center">En route...</h2>');
   await walk(i, target);
-  panel(`<h2 class="center">${nameOf(p.room)}</h2><p class="center">Tu inspectes les lieux...</p>`);
   await enter(p.room);
 
   let passed = await inquire(i);
@@ -664,7 +754,7 @@ async function humanTurn(i) {
       if (p.hero === "lea") passed = await inquire(i);
       else {
         const card = intuition(i);
-        await showSecret("Ton intuition te souffle...", card, card ? `${nameOf(card)} est hors de cause.` : "Tu connais déjà toutes les cartes !");
+        await showSecret("Ton intuition te souffle...", card, card ? "Cette carte est hors de cause." : "Tu connais déjà toutes les cartes !");
       }
     } else if (go === "end" || (await tryAccuse(i))) break;
   }
@@ -684,7 +774,7 @@ async function inquire(i) {
   }
   const { shower, card, passed } = await question(i, { ...guess, where: p.room });
   await passTo(i);
-  if (card) await showSecret(`${label(shower)} te montre`, card, `${nameOf(card)} est donc hors de cause. C'est noté dans ton carnet.`);
+  if (card) await showSecret(`${label(shower)} te montre`, card, "Cette carte est donc hors de cause. C'est noté dans ton carnet.");
   else await showSecret("Personne n'a ces cartes !", null, "Celles que tu n'as pas en main sont donc la solution. Regarde bien ton carnet.");
   return passed;
 }
@@ -775,7 +865,7 @@ async function launch(options) {
   }
   const g = newGame(people, CASES[scenario].level || options.level);
   Object.assign(g, { scenario, options, coop: options.coop, minutes: 0 });
-  if (CASES[scenario].reveal) g.revealed = reveal(g, ...CASES[scenario].reveal);
+  if (CASES[scenario].reveal) g.revealed = CASES[scenario].reveal.flatMap(([kind, count]) => reveal(g, kind, count));
   start(g);
 }
 
@@ -796,15 +886,15 @@ async function start(g, resumed) {
     const plot = CASES[game.scenario];
     if (game.coop) await ask(`<h2 class="center">Contre l'horloge</h2><p class="center">Vous formez <b>une seule équipe</b>. Interrogez les trois témoins et trouvez la solution avant 1 h du matin !</p><p class="center">Chaque tour prend ${game.level === "facile" ? 3 : 4} minutes. Une fausse accusation en coûte 15.</p><button class="go" data-go="1">Minuit sonne...</button>`);
     if (plot.reveal) {
-      await ask(`<h2 class="center">${plot.title}</h2><p class="center">${plot.story}</p><div class="cards two">${game.revealed.map(({ card }) => cardHtml(card, { cls: "flip stamped" })).join("")}</div>
+      await ask(`<h2 class="center">${plot.title}</h2><p class="center">${plot.story}</p><div class="cards${game.revealed.length < 3 ? " two" : ""}">${game.revealed.map(({ card }) => cardHtml(card, { cls: "flip stamped" })).join("")}</div>
         <p class="center">Tout le monde le sait : c'est noté dans ton carnet.</p><button class="go" data-go="1">Mener l'enquête</button>`);
       for (const { card } of game.revealed) chronicle(`${nameOf(card)} est mis hors de cause d'entrée de jeu.`);
     }
     for (let i = 0; i < game.players.length; i++) {
       if (game.players[i].bot) continue;
       await passTo(i);
-      await ask(`<h2>${game.coop ? "Les cartes de l'équipe" : humans() > 1 ? `Les cartes ${of(game.players[i].name)}` : "Tes cartes"}</h2><p>Elles sont innocentes : la solution est ailleurs. Garde-les secrètes.</p>
-        <div class="cards">${game.players[i].hand.map((c) => cardHtml(c, { cls: "flip" })).join("")}</div><button class="go" data-go="1">J'ai vu</button>`);
+      await secret(`<h2>${game.coop ? "Les cartes de l'équipe" : humans() > 1 ? `Les cartes ${of(game.players[i].name)}` : "Tes cartes"}</h2><p>Elles sont innocentes : la solution est ailleurs. Garde-les secrètes.</p>`,
+        `<div class="cards">${game.players[i].hand.map((c) => cardHtml(c, { cls: " flip" })).join("")}</div>`, "", "J'ai vu");
     }
   }
   play();
@@ -826,12 +916,13 @@ function home() {
     <div class="poster"><div>${img(plot.image)}${weather(plot.image)}</div></div><p class="center lead">${plot.story}</p>
     ${old ? '<button class="go" id="resume">Reprendre la partie</button>' : ""}
     <div><h3 id="l0">Quelle affaire ?</h3><div class="cases" role="group" aria-labelledby="l0">${Object.entries(CASES).map(([k, c]) => `<button data-case="${k}" aria-pressed="${k === setup.scenario}">${c.title}${done.includes(k) ? " ✓" : ""}<small>${c.clue}</small></button>`).join("")}</div></div>
-    <div><h3 id="l3">Mode de jeu</h3><div class="cases" role="group" aria-labelledby="l3">${[[false, "Chacun pour soi", "Trouve avant les autres."], [true, "Contre l'horloge", "Tous ensemble, avant 1 h !"]].map(([v, t, d]) => `<button data-coop="${v}" aria-pressed="${v === setup.coop}">${t}<small>${d}</small></button>`).join("")}</div></div>
+    <div><h3 id="l3">Mode de jeu</h3><div class="cases" role="group" aria-labelledby="l3">${[[false, "Chacun pour soi", "Trouve avant les autres."], [true, "Contre l'horloge", "Tous ensemble, avant 1 h&nbsp;!"]].map(([v, t, d]) => `<button data-coop="${v}" aria-pressed="${v === setup.coop}">${t}<small>${d}</small></button>`).join("")}</div></div>
     <div><h3 id="l1">Combien êtes-vous autour du téléphone ?</h3><div class="choice" role="group" aria-labelledby="l1">${[1, 2, 3, 4].map((n) => `<button data-n="${n}" aria-pressed="${n === setup.n}">${n}</button>`).join("")}</div></div>
     <div class="names">${Array.from({ length: setup.n }, (_, i) => `<input id="name${i}" maxlength="14" value="${esc(setup.names[i])}" placeholder="${setup.n > 1 ? `Prénom du joueur ${i + 1}` : "Ton prénom"}" aria-label="Prénom du joueur ${i + 1}">`).join("")}</div>
     ${(setup.n < 4 || setup.coop) && !plot.level ? `<div><h3 id="l2">Force de l'ordinateur</h3><div class="choice" role="group" aria-labelledby="l2">${["facile", "normal"].map((l) => `<button data-l="${l}" aria-pressed="${l === setup.level}">${l === "facile" ? "Facile" : "Difficile"}</button>`).join("")}</div></div>` : ""}
     <div class="two-btn">${[["powers", "Pouvoirs"], ["events", "Événements"]].map(([k, t]) => `<button data-opt="${k}" aria-pressed="${setup[k]}">${t} : ${setup[k] ? "oui" : "non"}</button>`).join("")}</div>
     <button class="go" id="startBtn">${old ? "Nouvelle partie" : "Jouer"}</button>
+    <button class="wide" id="recordsBtn">Palmarès et badges</button>
     <div class="two-btn"><button id="rulesBtn">Comment jouer</button><button id="soundBtn">${Sound.on ? "Son : oui" : "Son : non"}</button></div>
     <nav class="links" ${hasServer ? "" : "hidden"}><a href="petits.html">Le jeu des petits</a><a href="grande.html">Enquête à plusieurs téléphones</a></nav>`;
   const keep = () => { for (let i = 0; i < setup.n; i++) setup.names[i] = $(`name${i}`).value; };
@@ -842,6 +933,7 @@ function home() {
   $("home").querySelectorAll("[data-coop]").forEach((b) => { b.onclick = () => { keep(); setup.coop = b.dataset.coop === "true"; home(); }; });
   $("home").querySelectorAll("[data-opt]").forEach((b) => { b.onclick = () => { keep(); setup[b.dataset.opt] = !setup[b.dataset.opt]; home(); }; });
   $("rulesBtn").onclick = rules;
+  $("recordsBtn").onclick = records;
   $("soundBtn").onclick = () => { Sound.toggle(false); keep(); home(); };
   $("startBtn").onclick = () => {
     keep();
@@ -857,9 +949,19 @@ function home() {
   };
 }
 
+function records() {
+  const s = stats(), rate = (a, b) => (b ? `${Math.round((a / b) * 100)} %` : "–");
+  const top = Object.entries(s.rooms).sort((a, b) => b[1] - a[1])[0];
+  open(`<h2 class="center">Palmarès de la maison</h2>
+    <dl class="stats"><div><dt>Victoires</dt><dd>${s.wins} sur ${s.games}</dd></div><div><dt>Accusations justes</dt><dd>${rate(s.right, s.tries)}</dd></div><div><dt>Pièce fétiche</dt><dd>${top ? nameOf(top[0]) : "–"}</dd></div></dl>
+    <h3>Badges de détective</h3><ul class="badges">${Object.entries(BADGES).map(([id, [name, how]]) => `<li class="${s.badges.includes(id) ? "won" : ""}"><i>${s.badges.includes(id) ? "★" : "?"}</i><span><b>${name}</b>${how}</span></li>`).join("")}</ul>
+    <button class="go" data-go="1">Fermer</button>`, true);
+  press(sheet).then(() => sheet.close());
+}
+
 function rules() {
   open(`<h2>Comment jouer</h2><p>Trois cartes sont cachées : <b>un suspect, un objet et un lieu</b>. C'est la solution. Les autres sont partagées entre les joueurs.</p>
-    <ol class="rules"><li><span><b>Avance.</b> Lance le dé et touche une pièce éclairée.</span></li>
+    <ol class="rules"><li><span><b>Avance.</b> Lance le dé et touche une pièce éclairée. Les portes dorées sont des passages secrets.</span></li>
     <li><span><b>Interroge.</b> Choisis un suspect et un objet. Le premier joueur qui a une de ces cartes te la montre en secret.</span></li>
     <li><span><b>Élimine.</b> Une carte montrée est hors de cause. Ton carnet la tamponne pour toi.</span></li>
     <li><span><b>Accuse.</b> Quand il ne reste qu'une possibilité, touche « Je connais la solution ». Une erreur, et tu ne joues plus !</span></li></ol>

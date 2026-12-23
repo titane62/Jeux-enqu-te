@@ -12,9 +12,24 @@ const kindOf = (card) => KINDS.find((k) => CARDS[k].includes(card));
 
 // Plan du manoir, 3 x 3. "escalier" est le départ : on le traverse sans s'y arrêter.
 const PLAN = ["bibliotheque", "salon", "bureau", "cuisine", "escalier", "hall", "jardin", "scene", "loges"];
-function distance(a, b) {
+// Passages secrets : les pièces d'angle opposées communiquent.
+const SECRETS = [["bibliotheque", "loges"], ["bureau", "jardin"]];
+function byDoors(a, b) {
   const i = PLAN.indexOf(a), j = PLAN.indexOf(b);
   return Math.abs((i % 3) - (j % 3)) + Math.abs(Math.floor(i / 3) - Math.floor(j / 3));
+}
+// Le passage à emprunter s'il est plus court que les portes, sinon null.
+function shortcut(a, b) {
+  let best = null, length = byDoors(a, b);
+  for (const [x, y] of [...SECRETS, ...SECRETS.map(([x, y]) => [y, x])]) {
+    const d = byDoors(a, x) + 1 + byDoors(y, b);
+    if (d < length) { best = [x, y]; length = d; }
+  }
+  return best;
+}
+function distance(a, b) {
+  const s = shortcut(a, b);
+  return s ? byDoors(a, s[0]) + 1 + byDoors(s[1], b) : byDoors(a, b);
 }
 const reachable = (from, steps, closed) => CARDS.where.filter((r) => r !== from && r !== closed && distance(from, r) <= steps);
 

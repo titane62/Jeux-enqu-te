@@ -208,7 +208,7 @@ summary { cursor: pointer; padding: 8px 0; font-weight: 800; }
 .trail path { fill: none; stroke: #ffe39a; stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 0.1 3.4; filter: drop-shadow(0 0 1px #ff9d2e); }
 .closeup { position: absolute; inset: 7%; z-index: 4; overflow: hidden; border-radius: 10px; border: 4px solid #ffe39a; box-shadow: 0 0 0 100vmax #0d0104aa, 0 0 34px 10px #ffc85a99; }
 .closeup > img { height: 100%; object-fit: cover; }
-.closeup .plate { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: max-content; font-size: 1.15rem; padding: 6px 18px 8px; }
+.closeup > .plate { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: max-content; font-size: 1.15rem; padding: 6px 18px 8px; }
 
 /* ---------- Table de lancer et dé en relief ---------- */
 
@@ -317,3 +317,56 @@ dialog.climax::backdrop { background: #050001f2; }
 .rank { text-align: center; border-block: 3px double #a07a3e; padding: 6px; }
 .rank b { display: block; font: 700 1.4rem/1.2 var(--title); color: #6d1022; }
 #startBtn { position: sticky; bottom: 10px; z-index: 3; }
+
+/* ---------- Maintenir pour voir ---------- */
+
+.hold .card { transform-style: preserve-3d; transition: transform 0.28s; }
+.hold:not(.peek) .card { transform: rotateY(180deg); }
+.hold:not(.peek) .card::after { display: none; }
+.hold .card .back { display: block; }
+#hold { min-height: 64px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.after { display: grid; gap: 12px; }
+
+/* ---------- Passages secrets, loupe et détails ---------- */
+
+.secret { position: absolute; z-index: 1; width: 19%; height: auto; top: 5px; filter: drop-shadow(0 0 5px #ffc34d); }
+[data-room="bibliotheque"] .secret, [data-room="jardin"] .secret { left: 5px; }
+[data-room="bureau"] .secret, [data-room="loges"] .secret { right: 5px; }
+.search { touch-action: none; }
+.spots { position: absolute; z-index: 1; left: 50%; top: 50%; height: 100%; min-width: 100%; aspect-ratio: 534 / 418; transform: translate(-50%, -50%); pointer-events: none; }
+.spot.room { position: absolute; width: 46px; height: 46px; min-height: 0; transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid #ffe39a; background: radial-gradient(circle, #fff6 0 12%, #ffd36a22 40%); box-shadow: 0 0 12px 3px #ffc34daa; pointer-events: auto; overflow: visible; }
+.spot.room::after { display: none; }
+.spot.seen { opacity: 0.55; box-shadow: none; }
+.lens { position: absolute; z-index: 3; width: 126px; height: 126px; transform: translate(-50%, -78%); border-radius: 50%; border: 5px solid #cda250; background-color: #120206; background-repeat: no-repeat; box-shadow: 0 0 0 2px #4a2f0c, 0 8px 18px #000c, inset 0 0 18px #000a; pointer-events: none; }
+.lens::after { content: ""; position: absolute; left: 82%; top: 84%; width: 62px; height: 14px; border-radius: 7px; background: linear-gradient(#a86a32, #5b3017); transform: rotate(45deg); transform-origin: 0 50%; }
+
+/* ---------- Carnet : ce qu'il reste à trouver ---------- */
+
+.left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.left span { margin-left: auto; font: 800 0.9rem/1 "Nunito Sans", sans-serif; }
+.left i { display: flex; gap: 3px; }
+.left u { width: 11px; height: 11px; border-radius: 50%; background: #a3122a; }
+.left.hot u { background: #c47a12; }
+.left.found { color: #0f5a4b; } .left.found u { background: #14806b; }
+
+/* ---------- Palmarès ---------- */
+
+.stats { margin: 0; display: grid; gap: 6px; }
+.stats div { display: flex; justify-content: space-between; border-bottom: 1px dotted #7d5a22; padding: 4px 0; }
+.stats dd { margin: 0; font: 700 1.1rem/1.3 var(--title); color: #6d1022; }
+.badges { display: grid; gap: 8px; }
+.badges li { display: grid; grid-template-columns: 46px 1fr; gap: 10px; align-items: center; opacity: 0.6; }
+.badges i { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; border: 3px solid #8b7a5a; background: #cbb88e; font: 700 1.4rem/1 var(--title); }
+.badges .won { opacity: 1; } .badges .won i { border-color: #b98a3a; background: radial-gradient(circle at 35% 25%, #fff3c4, #d9a83f 60%, #8b6427); color: #5b0d1b; }
+.badges b { display: block; }
+.new-badge { padding: 8px; border-radius: 8px; background: #fff3cf; border: 2px solid #b98a3a; }
+@media (prefers-reduced-motion: no-preference) { .secret { animation: flicker-door 2.4s ease-in-out infinite; } .spot.room:not(.seen) { animation: beacon 1.5s ease-in-out infinite; } }
+@keyframes flicker-door { 50% { opacity: 0.65; } }
+@keyframes beacon { 50% { box-shadow: 0 0 18px 8px #ffc34dcc; } }
+
+/* L'encart reste lisible sous le gros plan */
+.frame { z-index: 5; }
+.closeup > .plate { pointer-events: none; }
+.clock:not([hidden]) ~ #board { width: min(100%, 50vh); }
+/* Garde le rond centré pendant l’appui, sinon le doigt se relève à côté */
+.spot.room:active:not(:disabled) { transform: translate(-50%, -50%) scale(0.92); }
