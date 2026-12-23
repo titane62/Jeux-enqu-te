@@ -281,24 +281,52 @@ function heading(k, st) {
   return `<h3 class="left ${heat}">${TITLES[k]}<span>${left === 1 ? "Trouvé !" : `Il en reste ${left}`}</span><i>${"<u></u>".repeat(left)}</i></h3>`;
 }
 let ink = "suspect"; // tampon choisi
-function notebook(page = "cards") {
+let bookPage = "cards"; // dernière vue ouverte
+const MARKS = ["", "✓", "✗", "?"];
+const CELL = { "✓": "oui", "✗": "non", "?": "peut-être", "": "vide" };
+
+// Grille classique : une ligne par carte, une colonne par joueur. Les cases sûres sont remplies d'office.
+function gridHtml(me, st) {
+  const p = game.players[me], view = deduce(game, me, Boolean(p.help));
+  p.grid = p.grid || {};
+  return `<p class="center">✓ il l'a, ✗ il ne l'a pas. Touche une case vide pour la remplir.</p>
+    <table class="grid"><thead><tr><th scope="col"><span class="sr">Carte</span></th>${game.players.map((q, i) => `<th scope="col"><i style="--c:${COLORS[i]}" title="${esc(q.name)}">${esc(q.name[0].toUpperCase())}</i></th>`).join("")}</tr></thead>
+    ${KINDS.map((k) => `<tbody><tr><th colspan="${game.players.length + 1}" scope="rowgroup">${heading(k, st)}</th></tr>${CARDS[k].map((c) =>
+      `<tr class="${st(c).cls.includes("known") ? "known" : ""}"><th scope="row">${nameOf(c)}</th>${game.players.map((q, i) => {
+        const sure = view.owner[c][i], v = sure ? (sure === 1 ? "✓" : "✗") : p.grid[`${c}-${i}`] || "";
+        return `<td><button class="cell" data-cell="${c}-${i}" data-v="${v}" ${sure ? "disabled" : ""} aria-label="${nameOf(c)}, ${esc(q.name)} : ${CELL[v]}">${v}</button></td>`;
+      }).join("")}</tr>`).join("")}</tbody>`).join("")}</table>`;
+}
+
+function notebook(page = bookPage) {
+  bookPage = page;
   const me = viewer, p = game.players[me];
   const st = statusOf(me);
   const tabs = `<div class="grip" id="grip" aria-hidden="true"></div>
-    <div class="choice pages"><button data-page="cards" aria-pressed="${page === "cards"}">Carnet</button><button data-page="story" aria-pressed="${page === "story"}">Chronique</button></div>`;
+    <div class="choice pages"><button data-page="cards" aria-pressed="${page === "cards"}">Cartes</button><button data-page="grid" aria-pressed="${page === "grid"}">Grille</button><button data-page="story" aria-pressed="${page === "story"}">Chronique</button></div>`;
   if (page === "story") {
     open(`${tabs}<div class="report"><h2>Rapport d'enquête</h2><p>Dossier : ${CASES[game.scenario || "libre"].title}</p>
       ${game.log.length ? game.log.map((l) => `<p>${esc(l)}</p>`).join("") : "<p>L'enquête commence à peine...</p>"}</div>
       <div class="stick"><button class="go" data-go="1">Fermer</button></div>`, true, "book");
     sheet.scrollTop = sheet.scrollHeight;
   } else {
-    open(`${tabs}<h2 class="center">Carnet ${of(p.name)}</h2>
+    const helpBtn = `<button class="wide" id="helpBtn">${p.help ? "Aide activée : retirer" : "Aide-moi à déduire"}</button>`;
+    if (page === "grid") open(`${tabs}<h2 class="center">Grille ${of(p.name)}</h2>${gridHtml(me, st)}${helpBtn}<div class="stick"><button class="go" data-go="1">Fermer</button></div>`, true, "book");
+    else open(`${tabs}<h2 class="center">Carnet ${of(p.name)}</h2>
       <p class="center">Choisis un tampon et touche une carte, ou fais-le glisser dessus.</p>
       ${KINDS.map((k) => `${heading(k, st)}<div class="cards">${CARDS[k].map((c) => cardHtml(c, { ...st(c), tag: "button" })).join("")}</div>`).join("")}
-      <button class="wide" id="helpBtn">${p.help ? "Aide activée : retirer" : "Aide-moi à déduire"}</button>
+      ${helpBtn}
       <div class="stick pads">${Object.entries(STAMPS).map(([k, t]) => `<button class="pad ${k}" data-ink="${k}" aria-pressed="${k === ink}">${t}</button>`).join("")}<button class="go" data-go="1">Fermer</button></div>`, true, "book");
     $("helpBtn").onclick = () => { p.help = !p.help; const y = sheet.scrollTop; notebook(); sheet.scrollTop = y; };
     sheet.querySelectorAll("button.card").forEach((b) => { b.onclick = () => mark(p, b, ink); });
+    sheet.querySelectorAll(".cell").forEach((b) => {
+      b.onclick = () => {
+        const v = MARKS[(MARKS.indexOf(b.dataset.v) + 1) % MARKS.length];
+        p.grid[b.dataset.cell] = b.dataset.v = b.textContent = v;
+        b.setAttribute("aria-label", b.getAttribute("aria-label").replace(/:.*/, `: ${CELL[v]}`));
+        buzz(8);
+      };
+    });
     sheet.querySelectorAll(".pad").forEach((pad) => dragStamp(pad, p));
   }
   press(sheet).then(putAway);
@@ -402,6 +430,23 @@ async function choose(me, kinds, title, text, action, danger) {
 
 /* ---------- Déroulement ---------- */
 
+// Choix d'une carte à montrer : on peut changer d'avis avant de valider.
+async function pickCard(match, text) {
+  let chosen = match.length === 1 ? match[0] : null;
+  open(`${text}<div class="cards">${match.map((c) => cardHtml(c, { tag: "button", attr: `aria-pressed="${c === chosen}"` })).join("")}</div>
+    <button class="go" data-go="ok" ${chosen ? "" : "disabled"}>Montrer cette carte</button>`);
+  sheet.querySelectorAll(".card").forEach((b) => {
+    b.onclick = () => {
+      chosen = b.dataset.card;
+      sheet.querySelectorAll(".card").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+      sheet.querySelector('[data-go="ok"]').disabled = false;
+    };
+  });
+  await press(sheet);
+  sheet.close();
+  return chosen;
+}
+
 // Interroge les autres joueurs et renvoie { shower, card }.
 async function question(asker, guess) {
   const { passed, shower, match } = askOrder(game, asker, guess);
@@ -415,9 +460,8 @@ async function question(asker, guess) {
     if (game.players[shower].bot) card = botShow(game, asker, match, game.players[shower].trait);
     else {
       await passTo(shower);
-      card = await ask(`<h2>${label(asker)} t'interroge</h2><p>« ${sentence(guess)} ? »</p>
-        <p><b>${match.length > 1 ? "Choisis la carte à lui montrer en secret." : "Tu dois lui montrer cette carte, en secret."}</b></p>
-        <div class="cards">${match.map((c) => cardHtml(c, { tag: "button", attr: `data-go="${c}"` })).join("")}</div>`);
+      card = await pickCard(match, `<h2>${label(asker)} t'interroge</h2><p>« ${sentence(guess)} ? »</p>
+        <p><b>${match.length > 1 ? "Choisis la carte à lui montrer en secret." : "Tu dois lui montrer cette carte, en secret."}</b></p>`);
     }
     tell(shower, `montre une carte à ${label(asker)}.`);
     chronicle(`${plain(shower)} montre une carte en secret à ${plain(asker)}.`);
@@ -594,12 +638,30 @@ async function finish(winner) {
   chronicle(w ? `${nameOf(s.who)} passe aux aveux. Affaire classée.` : "Le dossier reste ouvert.");
   const turns = game.round, fast = game.coop ? 13 : 6;
   const rank = !w ? "Détective à la retraite" : w.bot ? "Second rôle" : game.errors ? "Accusateur hâtif" : turns <= fast ? "Sherlock en herbe" : turns <= fast * 1.6 ? "Inspecteur de choc" : "Détective du dimanche";
-  const go = await ask(`<h2 class="center">${title}</h2>
+  const summary = [`🕯️ Minuit au manoir (${CASES[game.scenario || "libre"].title})`,
+    !w ? (game.coop ? "🐎 Le coupable s'est enfui à 1 h..." : "❌ L'affaire nous a échappé...") : w.bot ? `🥈 ${w.name} a trouvé avant nous !` : `🔎 Affaire résolue en ${turns} tour${turns > 1 ? "s" : ""}${game.coop ? `, à minuit ${game.minutes || "pile"}` : ""} !`,
+    `Coupable : ${sentence(s)}.`, `🎖️ ${rank}`].join("\n");
+  const answer = ask(`<h2 class="center">${title}</h2>
     <div class="epilogue">${img(s.where)}${weather(s.where)}<div class="pair">${cardHtml(s.who, { cls: winner === null ? "flip" : "" })}${cardHtml(s.what, { cls: winner === null ? "flip" : "" })}</div><b class="plate">${nameOf(s.where)}</b></div>
     <p class="story">${story}</p>
     <p class="rank"><b>${rank}</b>${turns} manche${turns > 1 ? "s" : ""}, ${game.errors || 0} erreur${game.errors > 1 ? "s" : ""}</p>
     ${after.length ? `<p class="center new-badge">Nouveau badge : <b>${after.map((id) => BADGES[id][0]).join(", ")}</b></p>` : ""}
-    <button class="go" data-go="again">Rejouer</button><button class="wide" data-go="home">Accueil</button>`);
+    <button class="go" data-go="again">Rejouer</button><button class="wide" id="share">Copier le résultat</button><button class="wide" data-go="home">Accueil</button>`);
+  $("share").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(summary);
+      $("share").textContent = "Copié ! Colle-le dans ton groupe";
+    } catch {
+      // Copie refusée par le navigateur : on affiche le texte, prêt à être sélectionné.
+      const box = document.createElement("textarea");
+      box.value = summary;
+      box.readOnly = true;
+      box.rows = 5;
+      $("share").replaceWith(box);
+      box.select();
+    }
+  };
+  const go = await answer;
   if (go === "again") launch(game.options);
   else home();
   throw new Stopped();
@@ -682,8 +744,13 @@ const showSecret = (title, card, text) => (card
   ? secret(`<h2 class="center">${title}</h2>`, `<div class="solo">${cardHtml(card, { cls: " flip stamped" })}</div>`, `<p class="center">${text}</p>`, "Compris")
   : ask(`<h2 class="center">${title}</h2><p class="center">${text}</p><button class="go" data-go="1">Compris</button>`));
 
+const confirmPower = (i) => {
+  const power = POWERS[game.players[i].hero];
+  return ask(`<h2 class="center">${power.name}</h2><p class="center">${power.text}</p><p class="center"><b>Tu ne pourras t'en servir qu'une fois.</b></p><button class="go" data-go="yes">Utiliser maintenant</button><button class="wide" data-go="">Retour</button>`);
+};
 async function startPower(i) {
   const hero = game.players[i].hero;
+  if (hero !== "paul" && !(await confirmPower(i))) return null; // Paul a déjà un bouton Annuler
   if (hero === "helene") { spend(i); return "keys"; }
   if (hero === "marc") {
     spend(i);
@@ -735,11 +802,19 @@ async function humanTurn(i) {
       const can = options.includes(b.dataset.room);
       b.disabled = !can;
       b.classList.toggle("open", can);
-      b.onclick = () => ok(b.dataset.room);
+      // Un premier appui choisit, un second (ou le bouton) confirme.
+      b.onclick = () => {
+        if (b.classList.contains("picked")) return ok(b.dataset.room);
+        $("board").querySelectorAll(".picked").forEach((o) => o.classList.remove("picked"));
+        b.classList.add("picked");
+        buzz(10);
+        panel(`<h2 class="center">${nameOf(b.dataset.room)}&nbsp;?</h2><p class="center">Tu peux encore toucher une autre pièce éclairée.</p><div class="row"><button class="go" id="goThere">Y aller</button></div>`);
+        $("goThere").onclick = () => ok(b.dataset.room);
+      };
     });
   });
   $("board").classList.remove("choosing");
-  $("board").querySelectorAll(".room").forEach((b) => { b.disabled = true; b.classList.remove("open"); });
+  $("board").querySelectorAll(".room").forEach((b) => { b.disabled = true; b.classList.remove("open", "picked"); });
   panel('<h2 class="center">En route...</h2>');
   await walk(i, target);
   await enter(p.room);
@@ -750,6 +825,7 @@ async function humanTurn(i) {
     panel(`${talk()}<div class="row"><button class="go" data-go="end">Finir mon tour</button></div>${bonus ? powerButton(i) : ""}<button class="wide danger" data-go="accuse">Je connais la solution</button>`);
     const go = await press($("panel"));
     if (go === "power") {
+      if (!(await confirmPower(i))) continue;
       spend(i);
       if (p.hero === "lea") passed = await inquire(i);
       else {

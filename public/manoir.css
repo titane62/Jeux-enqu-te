@@ -45,7 +45,7 @@ button:disabled:not(.room) { filter: grayscale(0.7) brightness(0.65); }
 
 /* ---------- Accueil ---------- */
 
-.home { max-width: 520px; margin: 0 auto; padding: 18px 18px 28px; display: grid; gap: 14px; }
+.home { max-width: 520px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
 .home h1 { font-size: clamp(2.1rem, 10.5vw, 3.1rem); text-align: center; }
 .crest { width: 118px; margin: 0 auto -4px; filter: drop-shadow(0 6px 10px #000a); }
 .frieze { height: 34px; background: url(img/frise.webp) center / contain no-repeat; transform: scaleY(-1); margin-top: -6px; }
@@ -63,7 +63,7 @@ input::placeholder { color: #6d5130; }
 
 /* ---------- Table ---------- */
 
-.table { min-height: 100%; max-width: 620px; margin: 0 auto; padding: 8px 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.table { min-height: 100%; max-width: 620px; margin: 0 auto; padding: calc(8px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
 .brand { display: none; text-align: center; font-size: 1.5rem; padding-top: 4px; }
 @media (min-height: 800px) { .brand { display: block; } }
 header { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-bottom: 9px; border-bottom: 2px solid; border-image: linear-gradient(90deg, transparent, var(--gold) 20%, var(--pale) 50%, var(--gold) 80%, transparent) 1; }
@@ -176,7 +176,7 @@ dialog h3 { color: #5b3410; border-bottom: 1px solid #a07a3e; padding-bottom: 3p
 dialog.book { width: min(600px, 100vw); max-height: 72vh; margin: auto auto 0; padding-top: 0; border-image: none; border: 0; border-radius: 16px 16px 0 0; box-shadow: 0 0 0 5px #5b3017, 0 0 0 6px #cda250, 0 -16px 40px #000; background: repeating-linear-gradient(transparent 0 31px, #a07a3e44 31px 32px) local, #ecd9b0; }
 dialog.book::backdrop { background: #14020699; }
 .grip { position: sticky; top: 0; z-index: 3; height: 46px; margin: 0 -18px; touch-action: none; cursor: grab; border-radius: 16px 16px 0 0; background: linear-gradient(#5a3a1c, #5a3a1c) 50% 6px / 58px 5px no-repeat, radial-gradient(ellipse 4px 15px at 17px 24px, #fff3cf, #b98a3a 45%, #5b3d10 95%, transparent) 0 0 / 34px 46px, linear-gradient(#e2cc9d 70%, #cdb27a); box-shadow: 0 3px 6px #0004; }
-#tab { width: 100%; margin-bottom: -14px; min-height: 44px; padding-top: 14px; touch-action: none; color: var(--ink); text-shadow: none; font: 700 1rem/1 var(--title); }
+#tab { width: 100%; margin-bottom: calc(-14px - env(safe-area-inset-bottom)); min-height: calc(44px + env(safe-area-inset-bottom)); padding-top: 14px; touch-action: none; color: var(--ink); text-shadow: none; font: 700 1rem/1 var(--title); }
 #tab::before { background: var(--gold); clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px); }
 #tab::after { inset: 2.5px 2.5px 0; clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 13px, 100% 100%, 0 100%, 0 13px); --fill: linear-gradient(#5a3a1c, #5a3a1c) 50% 6px / 58px 4px no-repeat, linear-gradient(#f3e4c1, #d6bb82); background: var(--fill); }
 .book .cards { gap: 8px; }
@@ -185,7 +185,7 @@ dialog.book::backdrop { background: #14020699; }
 .rules li { display: grid; grid-template-columns: 38px 1fr; gap: 10px; }
 .rules li::before { counter-increment: n; content: counter(n); width: 38px; height: 38px; font: 700 1.2rem/34px var(--title); text-align: center; border-radius: 50%; border: 2px solid #a87c34; background: var(--blood); color: var(--pale); }
 .stack { padding-bottom: 18px; }
-.stick { position: sticky; bottom: 0; z-index: 2; background: linear-gradient(#e2cc9d00, #e2cc9d 14px); padding: 18px 0 14px; margin-bottom: -18px; }
+.stick { position: sticky; bottom: 0; z-index: 2; background: linear-gradient(#e2cc9d00, #e2cc9d 14px); padding: 18px 0 calc(14px + env(safe-area-inset-bottom)); margin-bottom: -18px; }
 .stick button { min-height: 56px; }
 summary { cursor: pointer; padding: 8px 0; font-weight: 800; }
 
@@ -316,7 +316,7 @@ dialog.climax::backdrop { background: #050001f2; }
 .story { font: 700 1.05rem/1.45 var(--title); }
 .rank { text-align: center; border-block: 3px double #a07a3e; padding: 6px; }
 .rank b { display: block; font: 700 1.4rem/1.2 var(--title); color: #6d1022; }
-#startBtn { position: sticky; bottom: 10px; z-index: 3; }
+#startBtn { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 3; }
 
 /* ---------- Maintenir pour voir ---------- */
 
@@ -370,3 +370,25 @@ dialog.climax::backdrop { background: #050001f2; }
 .clock:not([hidden]) ~ #board { width: min(100%, 50vh); }
 /* Garde le rond centré pendant l’appui, sinon le doigt se relève à côté */
 .spot.room:active:not(:disabled) { transform: translate(-50%, -50%) scale(0.92); }
+
+/* ---------- Pièce choisie, à confirmer ---------- */
+
+.choosing .room.open.picked { border-color: #fff; box-shadow: 0 0 0 5px #ffcf62, 0 0 26px 9px #ffcf62; animation: none; }
+.choosing:has(.picked) .room.open:not(.picked) { filter: brightness(0.75); }
+
+/* ---------- Grille classique ---------- */
+
+.pages button { padding-inline: 4px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.grid thead th { padding: 4px 0; } .grid thead th:first-child { width: 36%; }
+.grid thead i { display: grid; place-items: center; width: 34px; height: 34px; margin: 0 auto; border-radius: 50%; border: 2px solid #a87c34; background: var(--c); color: #fff4d8; font: 700 1.05rem/1 var(--title); }
+.grid tbody th { text-align: left; font-weight: 800; padding: 0 4px 0 0; }
+.grid tr + tr { border-top: 1px solid #a07a3e88; }
+.grid td { padding: 0; border-left: 1px solid #a07a3e88; }
+.grid .known th { color: #705633; text-decoration: line-through; }
+.book .cell { display: block; width: 100%; min-height: 44px; padding: 0; color: var(--ink); text-shadow: none; font: 800 1.35rem/44px "Nunito Sans", sans-serif; }
+.book .cell::before, .book .cell::after { display: none; }
+.book .cell[data-v="✓"] { color: #0f6a4f; } .book .cell[data-v="✗"] { color: #a3122a; } .book .cell[data-v="?"] { color: #1f5f94; }
+.book .cell:disabled { filter: none; background: #c9ab6a44; }
+dialog textarea { width: 100%; border: 2px solid var(--bronze); border-radius: 8px; padding: 10px; background: #fff6df; color: var(--ink); font: inherit; }
