@@ -1,101 +1,113 @@
-// Les enquêtes du jeu. Pour en ajouter une, copie un bloc { ... } et modifie-le.
-// "culprit" doit être l'id d'un des suspects. Ce fichier reste côté serveur :
-// ne le mets pas dans "public", sinon les joueurs pourraient lire la solution.
+// Les enquêtes du jeu. "culprit" est l'id d'un des suspects.
+// Ce fichier reste côté serveur : dans "public", les joueurs pourraient lire la solution.
+//
+// Chaque lieu contient des objets à toucher :
+//   - avec "clue"  : un indice. "about" (facultatif) = id du suspect concerné.
+//   - avec "empty" : un objet sans intérêt pour l'enquête.
+// Les dessins des lieux, objets et suspects sont dans public/scenes.js, sous les mêmes id.
 module.exports = [
   {
-    title: 'Le diamant du manoir Valombre',
-    intro:
-      "Pendant une réception, une panne de courant plonge le manoir dans le noir. Quand la lumière revient, le diamant de la famille a disparu de sa vitrine.",
+    id: 'manoir',
+    title: 'Le diamant du manoir',
+    intro: 'Panne de courant au manoir ! Quand la lumière revient, le diamant a disparu.',
     suspects: [
-      { id: 'helene', name: 'Hélène Vasseur', role: 'Gouvernante' },
-      { id: 'paul', name: 'Dr Paul Marchand', role: 'Médecin de famille' },
-      { id: 'ines', name: 'Inès Caron', role: 'Nièce du propriétaire' },
-      { id: 'victor', name: 'Victor Lenoir', role: 'Antiquaire' }
+      { id: 'helene', name: 'Hélène', role: 'Gouvernante' },
+      { id: 'paul', name: 'Paul', role: 'Médecin' },
+      { id: 'ines', name: 'Inès', role: 'Nièce' },
+      { id: 'victor', name: 'Victor', role: 'Antiquaire' }
     ],
     locations: [
       {
         id: 'salon',
         name: 'Salon',
-        clues: [
-          'Le vol a eu lieu entre 22 h et 22 h 15, pendant la panne de courant.',
-          "La vitrine n'a pas été cassée : la serrure a été ouverte avec un outil de précision."
+        objects: [
+          { id: 'vitrine', name: 'Vitrine', clue: "La serrure n'est pas cassée. Le voleur l'a ouverte avec un outil de précision." },
+          { id: 'horloge', name: 'Horloge', clue: "La panne l'a arrêtée à 22 h. C'est l'heure du vol." },
+          { id: 'vase', name: 'Vase', empty: 'De jolies fleurs, mais rien de caché dedans.' }
         ]
       },
       {
         id: 'bibliotheque',
         name: 'Bibliothèque',
-        clues: [
-          "Inès était au téléphone fixe de la bibliothèque de 21 h 55 à 22 h 20. Son interlocuteur le confirme.",
-          'Un catalogue de ventes est ouvert à la page du diamant, avec un prix de revente noté au crayon.'
+        objects: [
+          { id: 'telephone', name: 'Téléphone', about: 'ines', clue: 'À 22 h, Inès téléphonait ici. Son amie le confirme.' },
+          { id: 'catalogue', name: 'Catalogue', clue: "Le voleur a noté le prix du diamant. Il connaît la valeur des objets anciens." },
+          { id: 'globe', name: 'Globe', empty: 'Il tourne bien, mais il ne dit rien.' }
         ]
       },
       {
         id: 'jardin',
         name: 'Jardin',
-        clues: [
-          'Des empreintes de chaussures, pointure 43, partent de la fenêtre du salon.',
-          'Un gant de coton blanc est tombé dans la haie. On en porte pour manipuler des objets anciens.'
+        objects: [
+          { id: 'empreintes', name: 'Empreintes', clue: 'Le voleur est passé par là. Il chausse du 43.' },
+          { id: 'gant', name: 'Gant', clue: 'Un gant blanc, comme on en porte pour toucher des objets anciens.' },
+          { id: 'chat', name: 'Chat', empty: "Il a tout vu, mais il ne parlera pas." }
         ]
       },
       {
         id: 'cuisine',
         name: 'Cuisine',
-        clues: [
-          'Hélène et le cuisinier ont cherché des bougies ensemble pendant toute la panne.',
-          'Les chaussures du Dr Marchand sèchent près du four : pointure 39.'
+        objects: [
+          { id: 'bougies', name: 'Bougies', about: 'helene', clue: 'Hélène cherchait des bougies avec le cuisinier pendant la panne.' },
+          { id: 'chaussures', name: 'Chaussures', about: 'paul', clue: 'Les chaussures de Paul : du 39.' },
+          { id: 'gateau', name: 'Gâteau', empty: 'Il a l\'air délicieux. Reste concentré !' }
         ]
       }
     ],
     culprit: 'victor',
     explanation:
-      "Hélène et Inès ont un alibi, et le Dr Marchand chausse du 39 alors que les empreintes sont du 43. Le gant, l'outil et le prix de revente désignent l'antiquaire, Victor Lenoir."
+      "Hélène et Inès étaient occupées à 22 h. Paul chausse du 39, pas du 43. Le gant et le prix noté trahissent l'antiquaire."
   },
   {
-    title: 'Le manuscrit du théâtre Mirabeau',
-    intro:
-      "À une heure de la première, le manuscrit original de la pièce s'est volatilisé du coffre du directeur.",
+    id: 'theatre',
+    title: 'Le manuscrit du théâtre',
+    intro: 'Une heure avant le spectacle, le manuscrit de la pièce disparaît du coffre.',
     suspects: [
-      { id: 'camille', name: 'Camille Roy', role: 'Metteuse en scène' },
-      { id: 'hugo', name: 'Hugo Petit', role: 'Régisseur' },
-      { id: 'lea', name: 'Léa Fontaine', role: 'Comédienne' },
-      { id: 'marc', name: 'Marc Dubois', role: 'Critique' }
+      { id: 'camille', name: 'Camille', role: 'Metteuse en scène' },
+      { id: 'hugo', name: 'Hugo', role: 'Régisseur' },
+      { id: 'lea', name: 'Léa', role: 'Comédienne' },
+      { id: 'marc', name: 'Marc', role: 'Critique' }
     ],
     locations: [
       {
         id: 'bureau',
-        name: 'Bureau du directeur',
-        clues: [
-          'Le coffre a été ouvert avec son code entre 18 h 15 et 18 h 45.',
-          'Une paillette rouge est coincée dans la charnière du coffre.'
+        name: 'Bureau',
+        objects: [
+          { id: 'coffre', name: 'Coffre', clue: 'Il a été ouvert à 18 h 30, avec le bon code.' },
+          { id: 'paillette', name: 'Paillette', clue: 'Une paillette rouge, perdue par le voleur.' },
+          { id: 'plante', name: 'Plante', empty: 'Elle a surtout besoin d\'eau.' }
         ]
       },
       {
         id: 'loges',
         name: 'Loges',
-        clues: [
-          'Il manque des paillettes rouges sur la manche du costume de Léa.',
-          'Un brouillon de lettre dit : « Rendez-moi le premier rôle, ou la pièce ne se jouera pas. »'
+        objects: [
+          { id: 'costume', name: 'Costume', about: 'lea', clue: 'Le costume rouge de Léa. Il manque des paillettes sur la manche.' },
+          { id: 'lettre', name: 'Lettre', clue: '« Rendez-moi le premier rôle ! » Elle n\'est pas signée.' },
+          { id: 'miroir', name: 'Miroir', empty: 'Tu y vois un excellent détective.' }
         ]
       },
       {
         id: 'scene',
         name: 'Scène',
-        clues: [
-          'Trois techniciens ont vu Hugo régler les projecteurs de 18 h à 19 h, sans interruption.',
-          'Camille a fait répéter le final au chœur de 18 h à 18 h 50.'
+        objects: [
+          { id: 'projecteur', name: 'Projecteur', about: 'hugo', clue: 'Hugo réglait les lumières à 18 h 30. Trois personnes l\'ont vu.' },
+          { id: 'pupitre', name: 'Partition', about: 'camille', clue: 'Camille faisait répéter le chœur à 18 h 30.' },
+          { id: 'masque', name: 'Masque', empty: 'Un accessoire de la pièce, rien de plus.' }
         ]
       },
       {
         id: 'hall',
         name: 'Hall',
-        clues: [
-          "Le billet de Marc a été scanné à 19 h 05. Personne ne l'a vu avant.",
-          "Vers 18 h 40, l'ouvreuse a aperçu une silhouette en costume de scène sortir du couloir du bureau."
+        objects: [
+          { id: 'billet', name: 'Billet', about: 'marc', clue: 'Le billet de Marc : entré à 19 h 05, après le vol.' },
+          { id: 'carnet', name: "Carnet de l'ouvreuse", clue: '« Vu quelqu\'un en costume de scène sortir du bureau. »' },
+          { id: 'parapluie', name: 'Parapluie', empty: 'Il est encore mouillé. Il pleut, voilà tout.' }
         ]
       }
     ],
     culprit: 'lea',
     explanation:
-      "Camille et Hugo étaient sur scène, et Marc n'était pas encore arrivé. La paillette du coffre vient du costume de Léa Fontaine, qui voulait récupérer le premier rôle."
+      'Hugo et Camille étaient sur scène, et Marc est arrivé après le vol. La paillette rouge vient du costume de Léa, qui voulait le premier rôle.'
   }
 ];

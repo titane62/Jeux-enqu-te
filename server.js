@@ -16,6 +16,7 @@ const scenarios = require('./scenarios');
  *                              Sans ce champ, l'enquête démarre tout de suite.
  *   { type: 'action', action: 'chat' | 'clue' | 'vote' | 'accuse', payload: { text } }
  *       vote et accuse acceptent aussi payload.target : 'suspect:<id>' ou 'player:<id>'
+ *       clue accepte aussi payload.target : 'object:<id du lieu>-<id de l'objet>'
  *   { type: 'action', action: 'phase', payload: { command: 'toggle' | 'extend' | 'next' } }  (hôte)
  *   { type: 'action', action: 'lobby', payload: { command: 'start' (hôte) | 'leave' } }
  *
@@ -29,11 +30,13 @@ const scenarios = require('./scenarios');
  *
  * Champs facultatifs de payload, en plus de text (une page peut les ignorer) :
  *   lobby   { size }                             salle d'attente, size joueurs attendus
- *   case    { number, title, intro, suspects, locations }  nouvelle enquête
+ *   case    { id, number, title, intro, suspects, locations, total }  nouvelle enquête
+ *   clue    { id, text, about }                  indice trouvé (id = '<lieu>-<objet>')
+ *   empty   { id, text }                         objet sans intérêt, envoyé au seul joueur
  *   phase   { id, name, running, remainingMs }   phase et chrono
- *   target  { kind: 'suspect' | 'player', name } cible d'un vote ou d'une accusation
+ *   target  { kind: 'suspect' | 'player', id, name } cible d'un vote ou d'une accusation
  *   reset   true                                 égalité, les votes repartent à zéro
- *   outcome { won, culprit }                     fin de l'enquête
+ *   outcome { won, culprit, culpritId, explanation }                     fin de l'enquête
  *   silent  true                                 mise à jour à ne pas écrire au journal
  */
 
@@ -128,20 +131,34 @@ function rosterMessage() {
 
 /* ---------- Enquête ---------- */
 
-function allClues() {
+function allObjects() {
   return game.scenario.locations.flatMap((loc) =>
-    loc.clues.map((text, i) => ({ id: `${loc.id}-${i}`, locationId: loc.id, location: loc.name, text }))
+    loc.objects.map((o) => ({ ...o, id: `${loc.id}-${o.id}`, locationId: loc.id, location: loc.name }))
   );
+}
+
+function allClues() {
+  return allObjects().filter((o) => o.clue);
+}
+
+function cluePayload(c) {
+  return { text: `[${c.location}] ${c.clue}`, clue: { id: c.id, text: c.clue, about: c.about || null } };
 }
 
 // Présentation de l'affaire : une liste de messages du narrateur.
 function briefing() {
   const s = game.scenario;
   const file = {
+    id: s.id,
     number: game.number,
+    total: allClues().length,
     title: s.title,
     intro: s.intro,
-    locations: s.locations.map((l) => l.name),
+    locations: s.locations.map((l) => ({
+      id: l.id,
+      name: l.name,
+      objects: l.objects.map(({ id, name }) => ({ id: `${l.id}-${id}`, name }))
+    })),
     suspects: s.suspects.map(({ id, name, role }) => ({ id, name, role }))
   };
   return [
@@ -185,7 +202,7 @@ function endGame(won, reason) {
   game.outcome = narration(
     `${won ? 'Affaire résolue !' : 'Le coupable vous a échappé.'} ${reason} Coupable : ${culprit}.`,
     'accuse',
-    { outcome: { won, culprit } }
+    { outcome: { won, culprit, culpritId: s.culprit, explanation: s.explanation } }
   );
   broadcast(game.outcome);
   narrate(s.explanation);
@@ -287,14 +304,38 @@ function findSuspect(text) {
   return matches.length === 1 ? matches[0] : null;
 }
 
-function suspectName(id) {
-  return game.scenario.suspects.find((s) => s.id === id).name;
+function suspectTarget(id) {
+  return { kind: 'suspect', id, name: game.scenario.suspects.find((s) => s.id === id).name };
 }
 
 /* ---------- Boutons de la page ---------- */
 
-function clue(socket, meta, text) {
+// L'objet touché dans une pièce : un indice, ou rien d'intéressant.
+function inspect(socket, meta, id) {
+  if (!game.active) return fail(socket, 'Aucune enquête en cours.');
+  const object = allObjects().find((o) => o.id === id);
+  if (!object) return fail(socket, 'Objet inconnu.');
+  if (!object.clue) {
+    send(socket, narration(object.empty, 'chat', { empty: { id, text: object.empty }, silent: true }));
+  } else if (game.found.has(id)) {
+    const { text, ...extra } = cluePayload(object);
+    send(socket, narration(text, 'clue', { ...extra, silent: true }));
+  } else {
+    revealClue(meta, object);
+  }
+}
+
+function revealClue(meta, object) {
+  game.found.add(object.id);
+  broadcast(gameEvent(meta, 'clue', cluePayload(object)));
+  if (game.found.size === allClues().length) narrate('Tous les indices sont trouvés. À vous de voter !');
+}
+
+function clue(socket, meta, text, payload) {
   if (game.lobby) return fail(socket, "L'enquête n'a pas encore commencé.");
+  if (typeof payload.target === 'string' && payload.target.startsWith('object:')) {
+    return inspect(socket, meta, payload.target.slice(7));
+  }
   if (!game.active) return startGame();
 
   // La page envoie "CLUE" quand le champ est vide.
@@ -315,10 +356,8 @@ function clue(socket, meta, text) {
   if (!available.length) return fail(socket, `Il n'y a plus rien à trouver ici : ${location.name}.`);
 
   const found = available[crypto.randomInt(available.length)];
-  game.found.add(found.id);
   meta.nextSearch = Date.now() + SEARCH_COOLDOWN_MS;
-  broadcast(gameEvent(meta, 'clue', { text: `[${found.location}] ${found.text}` }));
-  if (remaining.length === 1) narrate('Tous les indices sont trouvés. À vous de voter !');
+  revealClue(meta, found);
 }
 
 // Cible choisie dans la liste ('suspect:lea', 'player:1a2b3c4d') ou nom écrit en texte libre.
@@ -331,7 +370,7 @@ function pickTarget(socket, meta, text, target) {
   if (kind === 'player') {
     const player = players().find((p) => p.id === id && p !== meta);
     if (!player) fail(socket, "Ce joueur n'est plus dans la salle.");
-    return player ? { kind, name: player.name } : null;
+    return player ? { kind, id, name: player.name } : null;
   }
   if (meta.excluded) {
     fail(socket, 'Tu es éliminé : tu peux encore chercher des indices et discuter.');
@@ -346,15 +385,15 @@ function pickTarget(socket, meta, text, target) {
   return { kind: 'suspect', name: suspect.name, id: suspect.id };
 }
 
-function targetEvent(meta, action, kind, name) {
+function targetEvent(meta, action, { kind, id, name }) {
   const text = kind === 'player' ? `Soupçonne ${name}` : action === 'vote' ? `Vote contre ${name}` : `Accuse ${name} !`;
-  return gameEvent(meta, action, { text, target: { kind, name } });
+  return gameEvent(meta, action, { text, target: { kind, id, name } });
 }
 
 // Viser un autre joueur est un soupçon affiché à tous, sans effet sur le verdict.
 function suspectPlayer(meta, action, target) {
-  meta.suspicion = target.name;
-  broadcast(targetEvent(meta, action, 'player', target.name));
+  meta.suspicion = target;
+  broadcast(targetEvent(meta, action, target));
 }
 
 function vote(socket, meta, text, payload) {
@@ -362,7 +401,7 @@ function vote(socket, meta, text, payload) {
   if (!target) return;
   if (target.kind === 'player') return suspectPlayer(meta, 'vote', target);
   meta.vote = target.id;
-  broadcast(targetEvent(meta, 'vote', 'suspect', target.name));
+  broadcast(targetEvent(meta, 'vote', target));
   resolveVotes();
 }
 
@@ -370,7 +409,7 @@ function accuse(socket, meta, text, payload) {
   const target = pickTarget(socket, meta, text, payload.target);
   if (!target) return;
   if (target.kind === 'player') return suspectPlayer(meta, 'accuse', target);
-  broadcast(targetEvent(meta, 'accuse', 'suspect', target.name));
+  broadcast(targetEvent(meta, 'accuse', target));
   if (target.id === game.scenario.culprit) {
     endGame(true, `${meta.name} a démasqué le coupable.`);
     return;
@@ -481,12 +520,14 @@ function sendCaseFile(socket) {
   if (!game.scenario) return;
   briefing().forEach((msg) => send(socket, msg));
   for (const c of allClues()) {
-    if (game.found.has(c.id)) send(socket, narration(`[${c.location}] ${c.text}`, 'clue'));
+    if (!game.found.has(c.id)) continue;
+    const { text, ...extra } = cluePayload(c);
+    send(socket, narration(text, 'clue', extra));
   }
   for (const p of players()) {
-    if (p.vote) send(socket, targetEvent(p, 'vote', 'suspect', suspectName(p.vote)));
-    if (p.accused) send(socket, targetEvent(p, 'accuse', 'suspect', suspectName(p.accused)));
-    if (p.suspicion) send(socket, targetEvent(p, 'vote', 'player', p.suspicion));
+    if (p.vote) send(socket, targetEvent(p, 'vote', suspectTarget(p.vote)));
+    if (p.accused) send(socket, targetEvent(p, 'accuse', suspectTarget(p.accused)));
+    if (p.suspicion) send(socket, targetEvent(p, 'vote', p.suspicion));
   }
   if (game.active) {
     send(socket, phaseMessage(true));
