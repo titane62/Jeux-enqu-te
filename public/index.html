@@ -8,7 +8,70 @@
   <script src="app.js" defer></script>
 </head>
 <body>
-  <div class="app">
+  <main class="home" id="home">
+    <div class="folder" aria-hidden="true">
+      <div class="folder-page">Confidentiel</div>
+      <div class="folder-cover"></div>
+    </div>
+    <h1>Dossier d'Enquête</h1>
+    <p class="lead">Un vol, quatre suspects, un seul coupable. À vous de le trouver.</p>
+
+    <ol class="steps" id="steps">
+      <li><strong>Fouillez</strong> les lieux pour trouver des indices.</li>
+      <li><strong>Discutez</strong> et éliminez les suspects qui ont un alibi.</li>
+      <li><strong>Votez</strong> pour le coupable. Quand tout le monde a voté, la vérité tombe.</li>
+    </ol>
+
+    <section class="card">
+      <div id="sizeBox">
+        <h2 id="sizeLabel">Combien de joueurs ?</h2>
+        <div class="sizes" id="sizes" role="group" aria-labelledby="sizeLabel"></div>
+        <p class="muted" id="sizeHelp"></p>
+      </div>
+      <p id="roomInfo" hidden></p>
+      <h2 class="name-title">Ton pseudo</h2>
+      <div class="row">
+        <input id="nameInput" type="text" maxlength="24" aria-label="Ton pseudo" placeholder="Ex: Inspecteur Cuvilier" />
+        <button id="joinBtn" class="btn-primary" disabled>Entrer</button>
+      </div>
+      <p class="muted" id="homeStatus">Connexion au serveur...</p>
+    </section>
+  </main>
+
+  <main class="home" id="lobby" hidden>
+    <h1>Salle d'attente</h1>
+    <p class="lead" id="lobbyCount" role="status"></p>
+    <section class="card">
+      <ul class="seats" id="seats"></ul>
+      <p class="muted">L'enquête démarre toute seule quand tout le monde est là.</p>
+      <div class="row">
+        <button class="btn-primary" id="inviteBtn">Inviter</button>
+        <button id="startBtn" hidden>Commencer maintenant</button>
+        <button class="leaveBtn">Quitter</button>
+      </div>
+      <p class="muted" id="inviteStatus" role="status"></p>
+    </section>
+  </main>
+
+  <dialog id="intro" aria-labelledby="introTitle">
+    <p class="case-number" id="introNumber"></p>
+    <h2 id="introTitle"></h2>
+    <p id="introText"></p>
+    <h3>Les suspects</h3>
+    <ul class="suspects" id="introSuspects"></ul>
+    <p class="muted">L'un d'eux est coupable. Commencez par fouiller un lieu.</p>
+    <button class="btn-primary" id="introBtn">Ouvrir l'enquête</button>
+  </dialog>
+
+  <dialog id="help" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">Comment jouer</h2>
+    <div id="helpSteps"></div>
+    <p><strong>Accusation :</strong> tu joues seul, sans attendre le vote. Si tu te trompes, tu es éliminé.</p>
+    <p><strong>Chrono :</strong> il est facultatif. L'hôte le lance s'il veut limiter la partie.</p>
+    <button class="btn-primary" id="helpClose">Compris</button>
+  </dialog>
+
+  <div class="app" id="game" hidden>
     <header class="topbar">
       <div class="title-group">
         <p class="case-number" id="caseNumber">Dossier en attente</p>
@@ -23,10 +86,17 @@
             <span id="statusText">Connexion...</span>
           </div>
           <button id="reconnectBtn" class="small" hidden>Reconnecter</button>
-          <button id="compactBtn" class="small" aria-pressed="false" hidden>Compact</button>
+          <button id="helpBtn" class="small">Aide</button>
+          <button id="compactBtn" class="small" aria-pressed="false">Compact</button>
+          <button class="small leaveBtn">Quitter</button>
         </div>
       </div>
     </header>
+
+    <section class="next-step" id="nextStep" role="status">
+      <span id="nextText"></span>
+      <button class="btn-primary" id="againBtn" hidden>Nouvelle enquête</button>
+    </section>
 
     <section class="phase-bar" id="phaseBar" hidden>
       <span>Phase : <strong id="phaseName"></strong></span>
@@ -50,21 +120,19 @@
 
     <div class="grid">
       <section class="card" id="identityCard">
-        <h2>Identité &amp; Équipe</h2>
-        <div class="row">
-          <input id="nameInput" type="text" maxlength="24" aria-label="Ton pseudo" placeholder="Ex: Inspecteur Cuvilier" />
-          <button id="joinBtn" class="btn-primary" disabled>Rejoindre</button>
-        </div>
+        <h2>Équipe</h2>
         <div id="playersList" class="players"></div>
       </section>
 
       <section class="card">
-        <h2>Actions d'enquête</h2>
+        <h2>1. Fouiller un lieu</h2>
+        <div class="row places" id="places"></div>
+        <h2>2. Discuter</h2>
         <div class="row">
-          <input id="msgInput" type="text" maxlength="300" aria-label="Ton message" placeholder="Message, lieu ou hypothèse..." />
+          <input id="msgInput" type="text" maxlength="300" aria-label="Ton message" placeholder="Message ou hypothèse..." />
           <button id="sendBtn" class="btn-primary" disabled>Envoyer</button>
-          <button class="actionBtn btn-clue" data-action="clue" disabled>Indice</button>
         </div>
+        <h2>3. Désigner le coupable</h2>
         <div class="row target-row">
           <select id="targetSelect" aria-label="Cible du vote ou de l'accusation" disabled></select>
           <button class="actionBtn btn-vote" data-action="vote" disabled>Vote</button>

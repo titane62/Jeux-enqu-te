@@ -9,12 +9,15 @@ const scenarios = require('./scenarios');
  * CONTRAT WEBSOCKET (utilisé par public/index.html, à ne pas casser)
  *
  * Page -> serveur
- *   { type: 'join', name, token?, resume? }
+ *   { type: 'join', name, token?, resume?, players? }
  *       token  (facultatif) : clé secrète pour retrouver sa place après une coupure
  *       resume (facultatif) : true si le journal est encore affiché dans la page
+ *       players (facultatif) : nombre de joueurs attendus, lu pour le premier arrivé.
+ *                              Sans ce champ, l'enquête démarre tout de suite.
  *   { type: 'action', action: 'chat' | 'clue' | 'vote' | 'accuse', payload: { text } }
  *       vote et accuse acceptent aussi payload.target : 'suspect:<id>' ou 'player:<id>'
  *   { type: 'action', action: 'phase', payload: { command: 'toggle' | 'extend' | 'next' } }  (hôte)
+ *   { type: 'action', action: 'lobby', payload: { command: 'start' (hôte) | 'leave' } }
  *
  * Serveur -> page
  *   welcome       { clientId, message }
@@ -25,7 +28,8 @@ const scenarios = require('./scenarios');
  *   error         { message }
  *
  * Champs facultatifs de payload, en plus de text (une page peut les ignorer) :
- *   case    { number, title, suspects }          nouvelle enquête
+ *   lobby   { size }                             salle d'attente, size joueurs attendus
+ *   case    { number, title, intro, suspects, locations }  nouvelle enquête
  *   phase   { id, name, running, remainingMs }   phase et chrono
  *   target  { kind: 'suspect' | 'player', name } cible d'un vote ou d'une accusation
  *   reset   true                                 égalité, les votes repartent à zéro
@@ -39,6 +43,7 @@ const NARRATOR = 'Narrateur';
 const SEARCH_COOLDOWN_MS = Number(process.env.SEARCH_COOLDOWN_MS || 10000);
 const RECONNECT_GRACE_MS = Number(process.env.RECONNECT_GRACE_MS || 120000);
 const HEARTBEAT_MS = 30000;
+const MAX_LOBBY = 8;
 // Durées par défaut des phases. PHASE_SCALE sert à accélérer les tests.
 const PHASE_SCALE = Number(process.env.PHASE_SCALE || 1);
 const PHASES = [
@@ -58,7 +63,7 @@ const away = new Map();
 
 // L'enquête en cours. found contient les ids des indices déjà trouvés.
 // eliminated contient les tokens des joueurs éliminés, même s'ils sont partis.
-const noGame = () => ({ active: false, scenario: null, found: new Set(), eliminated: new Set(), outcome: null, phase: null });
+const noGame = () => ({ active: false, scenario: null, found: new Set(), eliminated: new Set(), outcome: null, phase: null, lobby: null });
 let game = noGame();
 let joinCount = 0;
 let phaseTimer = null;
@@ -135,13 +140,15 @@ function briefing() {
   const file = {
     number: game.number,
     title: s.title,
+    intro: s.intro,
+    locations: s.locations.map((l) => l.name),
     suspects: s.suspects.map(({ id, name, role }) => ({ id, name, role }))
   };
   return [
     narration(`Dossier n° ${game.number}. ${s.title}. ${s.intro}`, 'chat', { case: file }),
     narration(`Suspects : ${s.suspects.map((x) => `${x.name} (${x.role})`).join(', ')}.`),
     narration(`Lieux à fouiller : ${s.locations.map((x) => x.name).join(', ')}.`),
-    narration("Indice : fouille un lieu (écris son nom, ou laisse vide pour un lieu au hasard). Vote et Accusation : choisis d'abord un suspect. Une fausse accusation t'élimine.")
+    narration("Fouillez les lieux, comparez les alibis, puis votez. Une fausse accusation t'élimine.")
   ];
 }
 
@@ -182,7 +189,7 @@ function endGame(won, reason) {
   );
   broadcast(game.outcome);
   narrate(s.explanation);
-  narrate('Appuyez sur Indice pour lancer une nouvelle enquête.');
+  narrate("L'hôte peut lancer une nouvelle enquête.");
 }
 
 // Termine l'enquête si tout le monde a voté, ou s'il ne reste aucun enquêteur en jeu.
@@ -287,6 +294,7 @@ function suspectName(id) {
 /* ---------- Boutons de la page ---------- */
 
 function clue(socket, meta, text) {
+  if (game.lobby) return fail(socket, "L'enquête n'a pas encore commencé.");
   if (!game.active) return startGame();
 
   // La page envoie "CLUE" quand le champ est vide.
@@ -316,7 +324,7 @@ function clue(socket, meta, text) {
 // Cible choisie dans la liste ('suspect:lea', 'player:1a2b3c4d') ou nom écrit en texte libre.
 function pickTarget(socket, meta, text, target) {
   if (!game.active) {
-    fail(socket, 'Aucune enquête en cours. Appuie sur Indice pour en lancer une.');
+    fail(socket, 'Aucune enquête en cours.');
     return null;
   }
   const [kind, id] = typeof target === 'string' ? target.split(':') : [];
@@ -375,7 +383,33 @@ function accuse(socket, meta, text, payload) {
   resolveVotes();
 }
 
-const gameActions = { clue, vote, accuse, phase };
+/* ---------- Salle d'attente ---------- */
+
+function lobbyMessage() {
+  return narration("En attente des autres joueurs.", 'chat', { lobby: game.lobby, silent: true });
+}
+
+// Lance l'enquête dès que le nombre de joueurs prévu est atteint.
+function checkLobby() {
+  if (players().length >= game.lobby.size) startGame();
+  else broadcast(lobbyMessage());
+}
+
+function lobby(socket, meta, text, payload) {
+  if (payload.command === 'leave') {
+    clients.delete(socket);
+    leave(meta);
+    socket.close();
+  } else if (payload.command === 'start') {
+    if (hostOf() !== meta) return fail(socket, "Seul l'hôte peut lancer l'enquête.");
+    if (game.active) return fail(socket, 'Une enquête est déjà en cours.');
+    startGame();
+  } else {
+    fail(socket, 'Commande inconnue.');
+  }
+}
+
+const gameActions = { clue, vote, accuse, phase, lobby };
 
 /* ---------- Messages reçus ---------- */
 
@@ -407,8 +441,13 @@ function join(socket, meta, data) {
   broadcast(rosterMessage());
   if (!isNew) return;
 
-  if (!game.scenario) startGame();
-  else sendCaseFile(socket);
+  if (game.scenario) return sendCaseFile(socket);
+  if (!game.lobby) {
+    const size = Math.trunc(Number(data.players));
+    if (!(size >= 1)) return startGame();
+    game.lobby = { size: Math.min(size, MAX_LOBBY) };
+  }
+  checkLobby();
 }
 
 // Rend sa place à un joueur coupé. Renvoie false si le token est inconnu.
@@ -432,12 +471,14 @@ function resume(socket, token, logKept) {
   if (logKept && entry) entry.missed.forEach((msg) => send(socket, msg));
   else if (!logKept) sendCaseFile(socket);
   if (game.active) send(socket, phaseMessage(true));
+  if (game.lobby) send(socket, lobbyMessage());
   broadcast(rosterMessage());
   return true;
 }
 
 // Résume le dossier à un seul joueur (arrivée en cours de partie, page rechargée).
 function sendCaseFile(socket) {
+  if (!game.scenario) return;
   briefing().forEach((msg) => send(socket, msg));
   for (const c of allClues()) {
     if (game.found.has(c.id)) send(socket, narration(`[${c.location}] ${c.text}`, 'clue'));
@@ -451,7 +492,7 @@ function sendCaseFile(socket) {
     send(socket, phaseMessage(true));
   } else {
     send(socket, game.outcome);
-    send(socket, narration('Appuie sur Indice pour lancer une nouvelle enquête.'));
+    send(socket, narration("L'hôte peut lancer une nouvelle enquête."));
   }
 }
 
@@ -469,7 +510,8 @@ function action(socket, meta, data) {
 function leave(meta) {
   broadcast({ type: 'player_left', id: meta.id, name: meta.name, room: meta.room });
   broadcast(rosterMessage());
-  if (players().length) resolveVotes();
+  if (game.lobby && players().length) broadcast(lobbyMessage());
+  else if (players().length) resolveVotes();
   else {
     clearTimeout(phaseTimer);
     game = noGame();

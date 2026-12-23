@@ -2,7 +2,7 @@
   "name": "Jeu d'enquête",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
   "postCreateCommand": "npm install",
-  "postAttachCommand": "npm start",
+  "postAttachCommand": "curl -sf http://localhost:3000/health && echo ' Le jeu tourne déjà.' || npm start",
   "forwardPorts": [3000],
   "portsAttributes": {
     "3000": { "label": "Jeu d'enquête", "onAutoForward": "openBrowser" }

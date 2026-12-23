@@ -3,6 +3,7 @@
 
 const $ = (id) => document.getElementById(id);
 const actionBtns = [...document.querySelectorAll(".actionBtn")];
+const MAX_SIZE = 8;
 const SEND_PAUSE_MS = 700;
 const MAX_ENTRIES = 500;
 
@@ -21,10 +22,13 @@ let retryTimer = null;
 let joined = false;
 let logKept = false;   // vrai si le journal affiché vient de la même session
 let sendPaused = false;
+let leaving = false;
+let size = 2;          // nombre de joueurs choisi à l'accueil
+let lobby = null;      // { size } tant que l'enquête n'a pas commencé
 
 let myId = null;
 let roster = [];
-let caseFile = null;   // { number, title, suspects }
+let caseFile = null;   // { number, title, intro, suspects, locations }
 let outcome = null;    // { won, culprit, text }
 let phase = null;      // { id, name, running, endsAt, remainingMs }
 let entries = [];      // journal de l'enquête en cours, pour le rapport
@@ -189,9 +193,125 @@ function updateControls() {
   for (const btn of $("hostControls").children) btn.disabled = !enabled;
   $("targetSelect").disabled = !joined;
   $("joinBtn").disabled = Boolean(session) || !ws || ws.readyState !== WebSocket.OPEN;
-  $("nameInput").disabled = Boolean(session);
-  $("compactBtn").hidden = !session;
+  $("startBtn").disabled = $("againBtn").disabled = !enabled;
+  for (const btn of $("places").children) btn.disabled = !enabled || !phase;
 }
+
+/* ---------- Accueil, salle d'attente et présentation ---------- */
+
+// Affiche un seul écran : accueil, salle d'attente ou enquête.
+function renderScreen() {
+  $("home").hidden = Boolean(session);
+  $("lobby").hidden = !session || !lobby;
+  $("game").hidden = !session || Boolean(lobby);
+  if (!session) renderHome();
+  else if (lobby) renderLobby();
+  else renderNextStep();
+}
+
+function renderHome() {
+  const open = ws && ws.readyState === WebSocket.OPEN;
+  $("homeStatus").textContent = open ? "" : "Connexion au serveur...";
+  // Une partie existe déjà : son nombre de joueurs est fixé.
+  $("sizeBox").hidden = roster.length > 0;
+  $("roomInfo").hidden = !roster.length;
+  $("roomInfo").textContent = `Déjà dans la salle : ${roster.map((p) => p.name).join(", ")}. Entre ton pseudo pour les rejoindre.`;
+  for (const btn of $("sizes").children) btn.setAttribute("aria-pressed", String(Number(btn.textContent) === size));
+  $("sizeHelp").textContent = size === 1
+    ? "En solo : l'enquête commence tout de suite et ton vote donne le verdict."
+    : `L'enquête commencera quand les ${size} joueurs seront là.`;
+}
+
+function renderLobby() {
+  const missing = Math.max(0, lobby.size - roster.length);
+  $("lobbyCount").textContent = `${roster.length} joueur${roster.length > 1 ? "s" : ""} sur ${lobby.size}`;
+  $("seats").replaceChildren(
+    ...roster.map((p) => el("li", p.name + (p.id === myId ? " (toi)" : ""), "taken")),
+    ...Array.from({ length: missing }, () => el("li", "Place libre"))
+  );
+  const me = roster.find((p) => p.id === myId);
+  $("startBtn").hidden = !(me && me.host);
+}
+
+function renderNextStep() {
+  const me = roster.find((p) => p.id === myId);
+  $("againBtn").hidden = !(outcome && me && me.host);
+  let text;
+  if (outcome) text = `${outcome.won ? "Affaire résolue !" : "Affaire non résolue."} Le coupable : ${outcome.culprit}.`;
+  else if (accusations.has(myId)) text = "Tu es éliminé, mais tu peux encore fouiller et aider les autres.";
+  else if (votes.has(myId)) text = "Tu as voté. En attente des autres joueurs.";
+  else if (!clues.size) text = "À faire : choisis un lieu à fouiller.";
+  else if (clues.size < 5) text = "À faire : fouille d'autres lieux et compare les alibis.";
+  else text = "À faire : quand tu as une idée, choisis un suspect et vote.";
+  $("nextText").textContent = text;
+}
+
+function renderPlaces() {
+  const places = caseFile ? [...caseFile.locations, "Au hasard"] : [];
+  $("places").replaceChildren(...places.map((name, i) => {
+    const btn = el("button", name, "btn-clue");
+    btn.onclick = () => sendAction("clue", { text: i === places.length - 1 ? "CLUE" : name });
+    return btn;
+  }));
+  updateControls();
+}
+
+// Présentation animée de l'affaire, montrée une seule fois par enquête.
+function showIntro() {
+  if (!session || load("sessionStorage", "enquete.intro") === caseFile.number) return;
+  store("sessionStorage", "enquete.intro", caseFile.number);
+  $("introNumber").textContent = `Dossier n° ${caseFile.number}`;
+  $("introTitle").textContent = caseFile.title;
+  $("introText").textContent = caseFile.intro;
+  $("introSuspects").replaceChildren(...caseFile.suspects.map((s, i) => {
+    const li = el("li", s.name);
+    li.append(el("small", s.role));
+    li.style.animationDelay = `${1 + i * 0.25}s`;
+    return li;
+  }));
+  if (!$("intro").open) $("intro").showModal();
+}
+
+$("introBtn").onclick = () => $("intro").close();
+$("helpSteps").append($("steps").cloneNode(true));
+$("helpSteps").firstChild.removeAttribute("id");
+$("helpBtn").onclick = () => $("help").showModal();
+$("helpClose").onclick = () => $("help").close();
+
+for (let n = 1; n <= MAX_SIZE; n++) {
+  const btn = el("button", String(n));
+  btn.onclick = () => {
+    size = n;
+    renderHome();
+  };
+  $("sizes").append(btn);
+}
+
+$("startBtn").onclick = $("againBtn").onclick = () => sendAction("lobby", { command: "start" });
+
+for (const btn of document.querySelectorAll(".leaveBtn")) {
+  btn.onclick = () => {
+    if (!confirm("Quitter la partie ?")) return;
+    leaving = true;
+    try { sessionStorage.removeItem("enquete"); } catch {}
+    if (joined && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: "action", action: "lobby", payload: { command: "leave" } }));
+    } else location.reload();
+  };
+}
+
+$("inviteBtn").onclick = async () => {
+  const url = location.origin + location.pathname;
+  try {
+    if (navigator.share) await navigator.share({ title: "Dossier d'Enquête", url });
+    else {
+      await navigator.clipboard.writeText(url);
+      $("inviteStatus").textContent = "Lien copié.";
+    }
+  } catch (err) {
+    if (err.name !== "AbortError") $("inviteStatus").textContent = `Lien à envoyer : ${url}`;
+  }
+};
 
 /* ---------- Messages reçus ---------- */
 
@@ -202,15 +322,20 @@ function onGameEvent(msg) {
   let kind = ["clue", "vote", "accuse"].includes(msg.action) ? msg.action : "chat";
   if (kind === "chat" && fromNarrator) kind = "narrator";
 
+  if (payload.lobby) lobby = payload.lobby;
   if (payload.case) {
+    lobby = null;
     caseFile = payload.case;
     outcome = null;
     entries = [];
     for (const map of [clues, votes, accusations, suspicions]) map.clear();
     renderTargets();
+    renderPlaces();
+    showIntro();
   }
   if (payload.phase) phase = { ...payload.phase, endsAt: Date.now() + payload.phase.remainingMs };
   if (payload.reset) votes.clear();
+  if (payload.phase || payload.outcome) setTimeout(updateControls);
   if (payload.outcome) {
     outcome = { ...payload.outcome, text };
     phase = null;
@@ -230,6 +355,7 @@ function onGameEvent(msg) {
   renderBoard();
   renderHeader();
   renderPhase();
+  renderScreen();
 }
 
 function onMessage(event) {
@@ -251,6 +377,7 @@ function onMessage(event) {
       renderTargets();
       renderBoard();
       renderPhase();
+      renderScreen();
       break;
     case "player_joined":
       appendEntry("sys", "Arrivée", `${msg.name} a rejoint la salle.`);
@@ -294,9 +421,14 @@ function onOpen() {
   appendEntry("sys", "Connexion", "Lien temps réel établi.");
   if (session) join();
   updateControls();
+  renderScreen();
 }
 
 function onClose(event) {
+  if (leaving) {
+    location.reload();
+    return;
+  }
   const wasConnected = $("statusPill").classList.contains("connected");
   $("statusPill").classList.remove("connected");
   $("reconnectBtn").hidden = false;
@@ -315,10 +447,9 @@ function onClose(event) {
 }
 
 function join() {
-  ws.send(JSON.stringify({ type: "join", name: session.name, token: session.token, resume: logKept }));
+  ws.send(JSON.stringify({ type: "join", name: session.name, token: session.token, resume: logKept, players: session.size }));
   joined = true;
   logKept = true;
-  $("nameInput").value = session.name;
 }
 
 $("reconnectBtn").onclick = () => {
@@ -344,7 +475,7 @@ function sendAction(action, payload) {
 $("joinBtn").onclick = () => {
   const name = $("nameInput").value.trim();
   if (!name || ws.readyState !== WebSocket.OPEN) return;
-  session = { name, token: newToken() };
+  session = { name, token: newToken(), size };
   store("sessionStorage", "enquete", session);
   join();
   updateControls();
@@ -358,10 +489,6 @@ $("sendBtn").onclick = () => {
 for (const btn of actionBtns) {
   btn.onclick = () => {
     const action = btn.dataset.action;
-    if (action === "clue") {
-      if (sendAction("clue", { text: $("msgInput").value.trim() || "CLUE" })) $("msgInput").value = "";
-      return;
-    }
     const option = $("targetSelect").selectedOptions[0];
     if (!option || !option.value) {
       appendEntry("sys", "Erreur", "Choisis d'abord une cible dans la liste.");
@@ -402,8 +529,7 @@ $("compactBtn").onclick = () => {
   setCompact(on);
   store("localStorage", "enquete.compact", on);
 };
-// Sans session, la carte d'identité doit rester visible pour pouvoir rejoindre.
-setCompact(Boolean(session) && load("localStorage", "enquete.compact") === true);
+setCompact(load("localStorage", "enquete.compact") === true);
 
 $("notes").value = load("localStorage", "enquete.notes") || "";
 $("notes").oninput = () => {
@@ -463,4 +589,5 @@ renderPlayers();
 renderTargets();
 renderHeader();
 updateControls();
+renderScreen();
 connect();
